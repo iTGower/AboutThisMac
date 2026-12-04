@@ -1,0 +1,395 @@
+//
+//  BluetoothView.swift
+//  About This Mac
+//
+//  Created by iTGemini on 01.12.2026.
+//
+
+import SwiftUI
+
+struct BluetoothView: View {
+    @StateObject private var viewModel = BluetoothViewModel()
+    @State private var expandedDeviceId: String? = nil
+    @State private var hoveredDeviceId: String? = nil
+    @State private var isControllerAddressHidden = true
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(spacing: 10) {
+                    controllerCard
+                    
+                    if viewModel.devices.isEmpty {
+                        emptyStateCard
+                    } else {
+                        ForEach(viewModel.devices) { device in
+                            deviceRow(device)
+                        }
+                    }
+                }
+                .padding(.horizontal, 24)
+                .padding(.top, 24)
+                .padding(.bottom, 24)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onAppear {
+            viewModel.refresh()
+        }
+    }
+    
+    private var controllerCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                if let btImage = NSImage(named: NSImage.bluetoothTemplateName) {
+                    Image(nsImage: btImage)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 16, height: 16)
+                        .foregroundColor(viewModel.isPoweredOn ? .accentColor : .secondary)
+                }
+                
+                Text(NSLocalizedString("bluetooth.title", value: "Bluetooth", comment: ""))
+                    .font(.system(size: 14, weight: .bold))
+                
+                Spacer()
+                
+                Button(action: {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        viewModel.refresh()
+                    }
+                }) {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+            
+            Divider()
+                .opacity(0.3)
+            
+            // Status
+            HStack {
+                Text(NSLocalizedString("bluetooth.status", value: "Статус", comment: ""))
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+                Spacer()
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(viewModel.isPoweredOn ? Color.green : Color.gray.opacity(0.6))
+                        .frame(width: 8, height: 8)
+                    Text(viewModel.isPoweredOn ? NSLocalizedString("bluetooth.on", value: "Включён", comment: "") : NSLocalizedString("bluetooth.off", value: "Выключен", comment: ""))
+                        .font(.system(size: 12, weight: .medium))
+                }
+            }
+            
+            // Controller MAC address with masking
+            HStack {
+                Text(NSLocalizedString("bluetooth.controller_address", value: "MAC-адрес контроллера", comment: ""))
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+                Spacer()
+                
+                if viewModel.controllerAddress == "—" {
+                    Text("—")
+                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                        .foregroundColor(.primary.opacity(0.85))
+                } else {
+                    HStack(spacing: 6) {
+                        if isControllerAddressHidden {
+                            Text(String(repeating: "•", count: 11))
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(.primary.opacity(0.85))
+                        } else {
+                            Text(viewModel.controllerAddress)
+                                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                                .foregroundColor(.primary.opacity(0.85))
+                                .textSelection(.enabled)
+                        }
+                        
+                        Button(action: { isControllerAddressHidden.toggle() }) {
+                            Image(systemName: isControllerAddressHidden ? "eye.slash" : "eye")
+                                .font(.system(size: 11))
+                                .foregroundColor(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            
+            // Chipset / Manufacturer
+            if let chipset = viewModel.controllerInfo.chipset, !chipset.isEmpty {
+                controllerDetailRow(
+                    label: NSLocalizedString("bluetooth.chipset", value: "Чипсет", comment: ""),
+                    value: chipset
+                )
+            }
+            
+            // Transport (USB/PCIe)
+            if let transport = viewModel.controllerInfo.transport, !transport.isEmpty {
+                controllerDetailRow(
+                    label: NSLocalizedString("bluetooth.transport", value: "Транспорт", comment: ""),
+                    value: transport
+                )
+            }
+            
+            // USB Port (XHC: HSxx + Internal (255) / External (0))
+            if let usbPort = viewModel.controllerInfo.usbPortPath, !usbPort.isEmpty {
+                HStack(spacing: 6) {
+                    Text(NSLocalizedString("bluetooth.usb_port", value: "USB-порт", comment: ""))
+                        .font(.system(size: 12))
+                        .foregroundColor(.secondary)
+                    Spacer()
+                    
+                    if let connector = viewModel.controllerInfo.usbConnectorType {
+                        let isInternal = (connector == 255)
+                        let statusTitle = isInternal
+                        ? NSLocalizedString("bluetooth.usb_internal", value: "Internal", comment: "")
+                        : NSLocalizedString("bluetooth.usb_external", value: "External", comment: "")
+                        
+                        Text("\(statusTitle) (\(connector))")
+                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            .foregroundColor(isInternal ? .green : .orange)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(
+                                Capsule()
+                                    .fill((isInternal ? Color.green : Color.orange).opacity(0.15))
+                            )
+                    }
+                    
+                    Text(usbPort)
+                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                        .foregroundColor(.primary.opacity(0.85))
+                        .textSelection(.enabled)
+                }
+            }
+            
+            // Bluetooth / LMP version
+            if let btVersion = viewModel.controllerInfo.bluetoothVersion, !btVersion.isEmpty {
+                controllerDetailRow(
+                    label: NSLocalizedString("bluetooth.version", value: "Версия Bluetooth", comment: ""),
+                    value: btVersion
+                )
+            }
+            
+            // Controller firmware version
+            if let firmware = viewModel.controllerInfo.firmwareVersion, !firmware.isEmpty {
+                controllerDetailRow(
+                    label: NSLocalizedString("bluetooth.firmware", value: "Прошивка", comment: ""),
+                    value: firmware
+                )
+            }
+            
+            // Vendor ID : Product ID
+            if let ids = viewModel.controllerInfo.vendorProductIDs, !ids.isEmpty {
+                controllerDetailRow(
+                    label: NSLocalizedString("bluetooth.device_id", value: "ID устройства", comment: ""),
+                    value: ids,
+                    monospaced: true
+                )
+            }
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color(NSColor.controlBackgroundColor).opacity(0.4))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
+        )
+    }
+    
+    private func controllerDetailRow(label: String, value: String, monospaced: Bool = false) -> some View {
+        HStack {
+            Text(label)
+                .font(.system(size: 12))
+                .foregroundColor(.secondary)
+            Spacer()
+            Text(value)
+                .font(.system(size: 12, weight: .medium, design: monospaced ? .monospaced : .default))
+                .foregroundColor(.primary.opacity(0.85))
+                .textSelection(.enabled)
+        }
+    }
+    
+    private var emptyStateCard: some View {
+        HStack {
+            Spacer()
+            Text(NSLocalizedString("bluetooth.no_devices", value: "Нет сопряжённых устройств", comment: ""))
+                .font(.system(size: 12))
+                .foregroundColor(.secondary)
+            Spacer()
+        }
+        .padding(20)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color(NSColor.controlBackgroundColor).opacity(0.4))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
+        )
+    }
+    
+    private func deviceRow(_ item: BluetoothDeviceItem) -> some View {
+        let isExpanded = expandedDeviceId == item.id
+        let isHovered = hoveredDeviceId == item.id
+        
+        return VStack(alignment: .leading, spacing: 0) {
+            Button(action: {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    expandedDeviceId = isExpanded ? nil : item.id
+                }
+            }) {
+                HStack(alignment: .center, spacing: 12) {
+                    Image(systemName: item.systemIconName)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(item.isConnected ? .accentColor : .primary.opacity(0.45))
+                        .frame(width: 24, height: 24, alignment: .center)
+                    
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.name)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(.primary)
+                        
+                        HStack(spacing: 4) {
+                            Circle()
+                                .fill(item.isConnected ? Color.green : Color.gray.opacity(0.6))
+                                .frame(width: 8, height: 8)
+                            Text(item.isConnected ? NSLocalizedString("bluetooth.connected", value: "Подключено", comment: "") : NSLocalizedString("bluetooth.disconnected", value: "Не подключено", comment: ""))
+                                .font(.system(size: 11))
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                    Spacer()
+                    if let battery = item.batteryLevel, item.isConnected {
+                        HStack(spacing: 4) {
+                            Image(systemName: batteryIcon(for: battery))
+                                .font(.system(size: 11))
+                                .foregroundColor(battery <= 20 ? .red : .green)
+                            Text(String(battery) + "%")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(.secondary)
+                        }
+                        .padding(.trailing, 4)
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(.primary.opacity(0.25))
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if isExpanded {
+                Divider()
+                    .opacity(0.3)
+                    .padding(.horizontal, 12)
+                VStack(alignment: .leading, spacing: 6) {
+                    BluetoothHiddenMACRow(
+                        label: NSLocalizedString("bluetooth.mac_address", value: "MAC-адрес:", comment: ""),
+                        value: item.address
+                    )
+                    infoRow(label: NSLocalizedString("bluetooth.device_type", value: "Тип устройства:", comment: ""), value: item.deviceType)
+                    if let battery = item.batteryLevel {
+                        infoRow(label: NSLocalizedString("bluetooth.battery", value: "Заряд батареи:", comment: ""), value: String(battery) + "%")
+                    }
+                    if let rssi = item.rssi {
+                        infoRow(label: NSLocalizedString("bluetooth.rssi", value: "Сигнал (RSSI):", comment: ""), value: String(rssi) + " dBm")
+                    }
+                    if let firmware = item.firmwareVersion, !firmware.isEmpty {
+                        infoRow(label: NSLocalizedString("bluetooth.firmware_colon", value: "Прошивка:", comment: ""), value: firmware)
+                    }
+                    if let ids = item.vendorProductIDs, !ids.isEmpty {
+                        infoRow(label: NSLocalizedString("bluetooth.device_id_colon", value: "ID устройства:", comment: ""), value: ids)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(Color.primary.opacity(0.01))
+            }
+        }
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color(NSColor.controlBackgroundColor).opacity(isHovered ? 0.8 : 0.4))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(Color.primary.opacity(isHovered ? 0.12 : 0.06), lineWidth: 1)
+        )
+        .onHover { hovering in
+            withAnimation(.easeInOut(duration: 0.15)) {
+                hoveredDeviceId = hovering ? item.id : nil
+            }
+        }
+    }
+    private func infoRow(label: String, value: String) -> some View {
+        HStack(spacing: 8) {
+            Text(label)
+                .font(.system(size: 11))
+                .foregroundColor(.primary.opacity(0.5))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(width: 130, alignment: .leading)
+            Text(value)
+                .font(.system(size: 11))
+                .foregroundColor(.primary.opacity(0.85))
+                .textSelection(.enabled)
+            Spacer()
+        }
+    }
+    private func batteryIcon(for level: Int) -> String {
+        switch level {
+        case 0...15: return "battery.0percent"
+        case 16...35: return "battery.25percent"
+        case 36...65: return "battery.50percent"
+        case 66...85: return "battery.75percent"
+        default: return "battery.100percent"
+        }
+    }
+}
+private struct BluetoothHiddenMACRow: View {
+    let label: String
+    let value: String
+    @State private var isHidden = true
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(label)
+                .font(.system(size: 11))
+                .foregroundColor(.primary.opacity(0.5))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(width: 130, alignment: .leading)
+            if value == "—" {
+                Text("—")
+                    .font(.system(size: 11))
+                    .foregroundColor(.primary.opacity(0.85))
+            } else {
+                HStack(spacing: 6) {
+                    if isHidden {
+                        Text(String(repeating: "•", count: 11))
+                            .font(.system(size: 11))
+                            .foregroundColor(.primary.opacity(0.85))
+                    } else {
+                        Text(value)
+                            .font(.system(size: 11))
+                            .foregroundColor(.primary.opacity(0.85))
+                            .textSelection(.enabled)
+                    }
+                    Button(action: { isHidden.toggle() }) {
+                        Image(systemName: isHidden ? "eye.slash" : "eye")
+                            .font(.system(size: 11))
+                            .foregroundColor(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            Spacer()
+        }
+    }
+}

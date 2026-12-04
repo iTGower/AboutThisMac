@@ -1,0 +1,689 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 70;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		114545F62710E3AE0017655D /* Shell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 114545F52710E3AE0017655D /* Shell.swift */; };
+		115D921226D6F65500F5DF35 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 115D921126D6F65500F5DF35 /* AppDelegate.swift */; };
+		115D921426D6F65500F5DF35 /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 115D921326D6F65500F5DF35 /* ViewController.swift */; };
+		115D921626D6F65600F5DF35 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 115D921526D6F65600F5DF35 /* Assets.xcassets */; };
+		115D922426D6F6AF00F5DF35 /* InsertExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 115D922326D6F6AE00F5DF35 /* InsertExtension.swift */; };
+		58B988D426D7ABFE0092EC5B /* ViewControllerDisplays.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58B988D326D7ABFE0092EC5B /* ViewControllerDisplays.swift */; };
+		58B988D926D7ACD80092EC5B /* ViewControllerStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58B988D626D7ACD70092EC5B /* ViewControllerStorage.swift */; };
+		58B988DA26D7ACD80092EC5B /* ViewControllerSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58B988D726D7ACD80092EC5B /* ViewControllerSupport.swift */; };
+		72E686C32862453700B8316D /* Reachability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72E686C22862453700B8316D /* Reachability.swift */; };
+		9664A9132BECC81D00B5E306 /* SystemFunctions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9664A9122BECC81D00B5E306 /* SystemFunctions.swift */; };
+		A32E77EC30B88FF600F446A7 /* com.opusit.About-This-Mac.FanHelper in CopyFiles */ = {isa = PBXBuildFile; fileRef = A32E77D830B87E3900F446A7 /* com.opusit.About-This-Mac.FanHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		A32E77EE30B8940B00F446A7 /* com.opusit.About-This-Mac.FanHelper in CopyFiles */ = {isa = PBXBuildFile; fileRef = A32E77D830B87E3900F446A7 /* com.opusit.About-This-Mac.FanHelper */; };
+		A32E77F530B899AD00F446A7 /* HCThermalReader.m in Sources */ = {isa = PBXBuildFile; fileRef = A390889C3089304300D410C3 /* HCThermalReader.m */; };
+		A32E77F830B89A0F00F446A7 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A32E77F730B89A0F00F446A7 /* IOKit.framework */; };
+		A33D18DB3088D38B00A78057 /* HCNetworkViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33D18DA3088D37600A78057 /* HCNetworkViewModel.swift */; };
+		A33D18DD3088D3F600A78057 /* NetworkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33D18DC3088D3EF00A78057 /* NetworkView.swift */; };
+		A33D18DF3088D53D00A78057 /* ViewControllerNetwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33D18DE3088D53700A78057 /* ViewControllerNetwork.swift */; };
+		A35F73FC30757FD200D9FD21 /* Appicon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A305E42F30756F1500A99956 /* Appicon.icon */; settings = {ASSET_TAGS = (icon, ); }; };
+		A36F1250303C774700876FFD /* AudioDeviceManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A36F124F303C774700876FFD /* AudioDeviceManager.swift */; };
+		A37293EF30BEEC7000F680C9 /* HCBluetoothViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37293EE30BEEC6700F680C9 /* HCBluetoothViewModel.swift */; };
+		A37293F130BEECA800F680C9 /* BluetoothView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37293F030BEECA500F680C9 /* BluetoothView.swift */; };
+		A37293F330BEECDF00F680C9 /* ViewControllerBluetooth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37293F230BEECDB00F680C9 /* ViewControllerBluetooth.swift */; };
+		A37293F530BEF0A200F680C9 /* IOBluetooth.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A37293F430BEF0A200F680C9 /* IOBluetooth.framework */; };
+		A390889D3089304900D410C3 /* HCThermalReader.m in Sources */ = {isa = PBXBuildFile; fileRef = A390889C3089304300D410C3 /* HCThermalReader.m */; };
+		A39D9D11306435DB00D94BFB /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A39D9D10306435D300D94BFB /* ContentView.swift */; };
+		A3EBEFBC308924D500C7D68D /* HCThermalViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3EBEFBB308924CC00C7D68D /* HCThermalViewModel.swift */; };
+		A3EBEFBE3089250100C7D68D /* ThermalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3EBEFBD308924FC00C7D68D /* ThermalView.swift */; };
+		A3EBEFC13089297E00C7D68D /* HCThermalManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3EBEFC03089297900C7D68D /* HCThermalManager.swift */; };
+		C1BAD6FF26D70091008460FB /* WindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1BAD6FE26D70091008460FB /* WindowController.swift */; };
+		C1D8307D2AAE57E500ABD4A4 /* Tooltips.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D8307C2AAE57E500ABD4A4 /* Tooltips.swift */; };
+		C1EDE5612AC9E70C00878889 /* InitGlobalVariables.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1EDE5602AC9E70C00878889 /* InitGlobalVariables.swift */; };
+		C1EDE5632AC9E72900878889 /* CreateDataFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1EDE5622AC9E72900878889 /* CreateDataFiles.swift */; };
+		C1LOADIND000000000000001 /* LoadingIndicatorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1LOADIND000000000000002 /* LoadingIndicatorController.swift */; };
+		D903343B2F7F00AE000528E8 /* HCAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = D903343A2F7F00AE000528E8 /* HCAudio.swift */; };
+		DC6870462A63334400CAD908 /* HCVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC6870452A63334400CAD908 /* HCVersion.swift */; };
+		DC6870482A63336E00CAD908 /* HardwareCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC6870472A63336E00CAD908 /* HardwareCollector.swift */; };
+		DC68704A2A633DDD00CAD908 /* HCMacModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC6870492A633DDD00CAD908 /* HCMacModel.swift */; };
+		DC68704C2A6341E700CAD908 /* HCCPU.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC68704B2A6341E700CAD908 /* HCCPU.swift */; };
+		DC68704E2A63453900CAD908 /* HCRAM.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC68704D2A63453900CAD908 /* HCRAM.swift */; };
+		DC6870502A640A9F00CAD908 /* HCStartupDisk.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC68704F2A640A9F00CAD908 /* HCStartupDisk.swift */; };
+		DC6870562A6473AE00CAD908 /* HCGPU.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC6870552A6473AE00CAD908 /* HCGPU.swift */; };
+		DC6870582A6473E400CAD908 /* HCSerialNumber.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC6870572A6473E400CAD908 /* HCSerialNumber.swift */; };
+		DC68705A2A6473F000CAD908 /* HCBootloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC6870592A6473F000CAD908 /* HCBootloader.swift */; };
+		DC68705C2A6474B600CAD908 /* HCDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC68705B2A6474B600CAD908 /* HCDisplay.swift */; };
+		LANGSV000000000000001 /* LanguageSelectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = LANGSV000000000000002 /* LanguageSelectorView.swift */; };
+		LANGWC000000000000001 /* LanguageSelectorWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = LANGWC000000000000002 /* LanguageSelectorWindowController.swift */; };
+		LOCBUILD000000000000001 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = LOCVAR00000000000000001 /* Localizable.strings */; };
+		VCAUDIO0000000000000001 /* ViewControllerAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = VCAUDIO0000000000000002 /* ViewControllerAudio.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A32E77F330B8984A00F446A7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 115D920626D6F65500F5DF35 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A32E77D730B87E3900F446A7;
+			remoteInfo = "com.opusit.About-This-Mac.FanHelper";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A32E77D630B87E3900F446A7 /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 12;
+			dstPath = /usr/share/man;
+			dstSubfolderSpec = 0;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A32E77E730B88CE600F446A7 /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/Library/LaunchDaemons;
+			dstSubfolderSpec = 1;
+			files = (
+				A32E77EE30B8940B00F446A7 /* com.opusit.About-This-Mac.FanHelper in CopyFiles */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A32E77EA30B88DD700F446A7 /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/MacOS;
+			dstSubfolderSpec = 1;
+			files = (
+				A32E77EC30B88FF600F446A7 /* com.opusit.About-This-Mac.FanHelper in CopyFiles */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D950676E2FAF5F5E007147F2 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		114545F52710E3AE0017655D /* Shell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Shell.swift; sourceTree = "<group>"; };
+		115D920E26D6F65500F5DF35 /* About This Mac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "About This Mac.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		115D921126D6F65500F5DF35 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		115D921326D6F65500F5DF35 /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
+		115D921526D6F65600F5DF35 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		115D921A26D6F65600F5DF35 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		115D922326D6F6AE00F5DF35 /* InsertExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InsertExtension.swift; sourceTree = "<group>"; };
+		58B988D326D7ABFE0092EC5B /* ViewControllerDisplays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewControllerDisplays.swift; sourceTree = "<group>"; };
+		58B988D626D7ACD70092EC5B /* ViewControllerStorage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ViewControllerStorage.swift; sourceTree = "<group>"; };
+		58B988D726D7ACD80092EC5B /* ViewControllerSupport.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ViewControllerSupport.swift; sourceTree = "<group>"; };
+		72E686C22862453700B8316D /* Reachability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reachability.swift; sourceTree = "<group>"; };
+		9664A9122BECC81D00B5E306 /* SystemFunctions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemFunctions.swift; sourceTree = "<group>"; };
+		A305E42F30756F1500A99956 /* Appicon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Appicon.icon; sourceTree = "<group>"; };
+		A324C7D43051C5CD00BC1C47 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A324C7D53051C8F700BC1C47 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A324C7D63051C90900BC1C47 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A324C7D73051C91700BC1C47 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A32E77D830B87E3900F446A7 /* com.opusit.About-This-Mac.FanHelper */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "com.opusit.About-This-Mac.FanHelper"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A32E77F730B89A0F00F446A7 /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
+		A33D18DA3088D37600A78057 /* HCNetworkViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCNetworkViewModel.swift; sourceTree = "<group>"; };
+		A33D18DC3088D3EF00A78057 /* NetworkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkView.swift; sourceTree = "<group>"; };
+		A33D18DE3088D53700A78057 /* ViewControllerNetwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewControllerNetwork.swift; sourceTree = "<group>"; };
+		A36F124F303C774700876FFD /* AudioDeviceManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioDeviceManager.swift; sourceTree = "<group>"; };
+		A37293EE30BEEC6700F680C9 /* HCBluetoothViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCBluetoothViewModel.swift; sourceTree = "<group>"; };
+		A37293F030BEECA500F680C9 /* BluetoothView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothView.swift; sourceTree = "<group>"; };
+		A37293F230BEECDB00F680C9 /* ViewControllerBluetooth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewControllerBluetooth.swift; sourceTree = "<group>"; };
+		A37293F430BEF0A200F680C9 /* IOBluetooth.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOBluetooth.framework; path = System/Library/Frameworks/IOBluetooth.framework; sourceTree = SDKROOT; };
+		A3791285307E62F100E001C3 /* About_This_Mac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = About_This_Mac.entitlements; sourceTree = "<group>"; };
+		A390889C3089304300D410C3 /* HCThermalReader.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = HCThermalReader.m; sourceTree = "<group>"; };
+		A39D9D10306435D300D94BFB /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A3AAFAA230258D05006D7A5B /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
+		A3EBEFBB308924CC00C7D68D /* HCThermalViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCThermalViewModel.swift; sourceTree = "<group>"; };
+		A3EBEFBD308924FC00C7D68D /* ThermalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThermalView.swift; sourceTree = "<group>"; };
+		A3EBEFBF3089265100C7D68D /* Bridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Bridge.h; sourceTree = "<group>"; };
+		A3EBEFC03089297900C7D68D /* HCThermalManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCThermalManager.swift; sourceTree = "<group>"; };
+		C1BAD6FE26D70091008460FB /* WindowController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WindowController.swift; sourceTree = "<group>"; };
+		C1D8307C2AAE57E500ABD4A4 /* Tooltips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tooltips.swift; sourceTree = "<group>"; };
+		C1EDE5602AC9E70C00878889 /* InitGlobalVariables.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InitGlobalVariables.swift; sourceTree = "<group>"; };
+		C1EDE5622AC9E72900878889 /* CreateDataFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateDataFiles.swift; sourceTree = "<group>"; };
+		C1LOADIND000000000000002 /* LoadingIndicatorController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadingIndicatorController.swift; sourceTree = "<group>"; };
+		D903343A2F7F00AE000528E8 /* HCAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCAudio.swift; sourceTree = "<group>"; };
+		DC6870452A63334400CAD908 /* HCVersion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCVersion.swift; sourceTree = "<group>"; };
+		DC6870472A63336E00CAD908 /* HardwareCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardwareCollector.swift; sourceTree = "<group>"; };
+		DC6870492A633DDD00CAD908 /* HCMacModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCMacModel.swift; sourceTree = "<group>"; };
+		DC68704B2A6341E700CAD908 /* HCCPU.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCCPU.swift; sourceTree = "<group>"; };
+		DC68704D2A63453900CAD908 /* HCRAM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCRAM.swift; sourceTree = "<group>"; };
+		DC68704F2A640A9F00CAD908 /* HCStartupDisk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCStartupDisk.swift; sourceTree = "<group>"; };
+		DC6870552A6473AE00CAD908 /* HCGPU.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCGPU.swift; sourceTree = "<group>"; };
+		DC6870572A6473E400CAD908 /* HCSerialNumber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCSerialNumber.swift; sourceTree = "<group>"; };
+		DC6870592A6473F000CAD908 /* HCBootloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCBootloader.swift; sourceTree = "<group>"; };
+		DC68705B2A6474B600CAD908 /* HCDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCDisplay.swift; sourceTree = "<group>"; };
+		LANGSV000000000000002 /* LanguageSelectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageSelectorView.swift; sourceTree = "<group>"; };
+		LANGWC000000000000002 /* LanguageSelectorWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageSelectorWindowController.swift; sourceTree = "<group>"; };
+		LOCEN00000000000000000001 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		VCAUDIO0000000000000002 /* ViewControllerAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewControllerAudio.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A32E77D930B87E3900F446A7 /* About-This-Mac.FanHelper */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = "About-This-Mac.FanHelper"; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		115D920B26D6F65500F5DF35 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A37293F530BEF0A200F680C9 /* IOBluetooth.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A32E77D530B87E3900F446A7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A32E77F830B89A0F00F446A7 /* IOKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		115D920526D6F65500F5DF35 = {
+			isa = PBXGroup;
+			children = (
+				115D921026D6F65500F5DF35 /* About This Mac */,
+				A32E77D930B87E3900F446A7 /* About-This-Mac.FanHelper */,
+				115D920F26D6F65500F5DF35 /* Products */,
+				A32E77F630B89A0F00F446A7 /* Frameworks */,
+			);
+			sourceTree = "<group>";
+		};
+		115D920F26D6F65500F5DF35 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				115D920E26D6F65500F5DF35 /* About This Mac.app */,
+				A32E77D830B87E3900F446A7 /* com.opusit.About-This-Mac.FanHelper */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		115D921026D6F65500F5DF35 /* About This Mac */ = {
+			isa = PBXGroup;
+			children = (
+				A3791285307E62F100E001C3 /* About_This_Mac.entitlements */,
+				115D921126D6F65500F5DF35 /* AppDelegate.swift */,
+				A3EBEFBF3089265100C7D68D /* Bridge.h */,
+				A305E42F30756F1500A99956 /* Appicon.icon */,
+				115D921526D6F65600F5DF35 /* Assets.xcassets */,
+				DC6870472A63336E00CAD908 /* HardwareCollector.swift */,
+				DC6870442A63332C00CAD908 /* HardwareCollectors */,
+				115D921A26D6F65600F5DF35 /* Info.plist */,
+				LOCVAR00000000000000001 /* Localizable.strings */,
+				C055B7F92ED5D88D00246967 /* Models */,
+				C147F9E62DD9FFD300D8C1CF /* Utilities */,
+				C055B7FA2ED5D89700246967 /* Views */,
+			);
+			path = "About This Mac";
+			sourceTree = "<group>";
+		};
+		A32E77F630B89A0F00F446A7 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				A37293F430BEF0A200F680C9 /* IOBluetooth.framework */,
+				A32E77F730B89A0F00F446A7 /* IOKit.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		C055B7F92ED5D88D00246967 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				C1EDE5622AC9E72900878889 /* CreateDataFiles.swift */,
+				C1EDE5602AC9E70C00878889 /* InitGlobalVariables.swift */,
+				C1LOADIND000000000000002 /* LoadingIndicatorController.swift */,
+				9664A9122BECC81D00B5E306 /* SystemFunctions.swift */,
+				C1D8307C2AAE57E500ABD4A4 /* Tooltips.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		C055B7FA2ED5D89700246967 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				A37293F230BEECDB00F680C9 /* ViewControllerBluetooth.swift */,
+				A37293F030BEECA500F680C9 /* BluetoothView.swift */,
+				A33D18DE3088D53700A78057 /* ViewControllerNetwork.swift */,
+				A33D18DC3088D3EF00A78057 /* NetworkView.swift */,
+				A3EBEFBD308924FC00C7D68D /* ThermalView.swift */,
+				A39D9D10306435D300D94BFB /* ContentView.swift */,
+				LANGSV000000000000002 /* LanguageSelectorView.swift */,
+				LANGWC000000000000002 /* LanguageSelectorWindowController.swift */,
+				115D921326D6F65500F5DF35 /* ViewController.swift */,
+				VCAUDIO0000000000000002 /* ViewControllerAudio.swift */,
+				A36F124F303C774700876FFD /* AudioDeviceManager.swift */,
+				58B988D326D7ABFE0092EC5B /* ViewControllerDisplays.swift */,
+				58B988D626D7ACD70092EC5B /* ViewControllerStorage.swift */,
+				58B988D726D7ACD80092EC5B /* ViewControllerSupport.swift */,
+				C1BAD6FE26D70091008460FB /* WindowController.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		C147F9E62DD9FFD300D8C1CF /* Utilities */ = {
+			isa = PBXGroup;
+			children = (
+				115D922326D6F6AE00F5DF35 /* InsertExtension.swift */,
+				72E686C22862453700B8316D /* Reachability.swift */,
+				114545F52710E3AE0017655D /* Shell.swift */,
+			);
+			path = Utilities;
+			sourceTree = "<group>";
+		};
+		DC6870442A63332C00CAD908 /* HardwareCollectors */ = {
+			isa = PBXGroup;
+			children = (
+				A37293EE30BEEC6700F680C9 /* HCBluetoothViewModel.swift */,
+				A390889C3089304300D410C3 /* HCThermalReader.m */,
+				A3EBEFC03089297900C7D68D /* HCThermalManager.swift */,
+				A3EBEFBB308924CC00C7D68D /* HCThermalViewModel.swift */,
+				D903343A2F7F00AE000528E8 /* HCAudio.swift */,
+				DC6870592A6473F000CAD908 /* HCBootloader.swift */,
+				DC68704B2A6341E700CAD908 /* HCCPU.swift */,
+				DC68705B2A6474B600CAD908 /* HCDisplay.swift */,
+				DC6870552A6473AE00CAD908 /* HCGPU.swift */,
+				DC6870492A633DDD00CAD908 /* HCMacModel.swift */,
+				A33D18DA3088D37600A78057 /* HCNetworkViewModel.swift */,
+				DC68704D2A63453900CAD908 /* HCRAM.swift */,
+				DC6870572A6473E400CAD908 /* HCSerialNumber.swift */,
+				DC68704F2A640A9F00CAD908 /* HCStartupDisk.swift */,
+				DC6870452A63334400CAD908 /* HCVersion.swift */,
+			);
+			path = HardwareCollectors;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		115D920D26D6F65500F5DF35 /* About This Mac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 115D921E26D6F65600F5DF35 /* Build configuration list for PBXNativeTarget "About This Mac" */;
+			buildPhases = (
+				115D920A26D6F65500F5DF35 /* Sources */,
+				115D920B26D6F65500F5DF35 /* Frameworks */,
+				115D920C26D6F65500F5DF35 /* Resources */,
+				D950676E2FAF5F5E007147F2 /* Embed Frameworks */,
+				A32E77F230B896F500F446A7 /* ShellScript */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A32E77F430B8984A00F446A7 /* PBXTargetDependency */,
+			);
+			name = "About This Mac";
+			packageProductDependencies = (
+			);
+			productName = "About This Hack";
+			productReference = 115D920E26D6F65500F5DF35 /* About This Mac.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A32E77D730B87E3900F446A7 /* com.opusit.About-This-Mac.FanHelper */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A32E77DD30B87E3900F446A7 /* Build configuration list for PBXNativeTarget "com.opusit.About-This-Mac.FanHelper" */;
+			buildPhases = (
+				A32E77D430B87E3900F446A7 /* Sources */,
+				A32E77D530B87E3900F446A7 /* Frameworks */,
+				A32E77D630B87E3900F446A7 /* CopyFiles */,
+				A32E77E730B88CE600F446A7 /* CopyFiles */,
+				A32E77EA30B88DD700F446A7 /* CopyFiles */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A32E77D930B87E3900F446A7 /* About-This-Mac.FanHelper */,
+			);
+			name = "com.opusit.About-This-Mac.FanHelper";
+			packageProductDependencies = (
+			);
+			productName = "com.opusit.About-This-Mac.FanHelper";
+			productReference = A32E77D830B87E3900F446A7 /* com.opusit.About-This-Mac.FanHelper */;
+			productType = "com.apple.product-type.tool";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		115D920626D6F65500F5DF35 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				KnownAssetTags = (
+					Appicon,
+					icon,
+				);
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					115D920D26D6F65500F5DF35 = {
+						CreatedOnToolsVersion = 12.5;
+						LastSwiftMigration = 1520;
+					};
+					A32E77D730B87E3900F446A7 = {
+						CreatedOnToolsVersion = 27.3;
+					};
+				};
+			};
+			buildConfigurationList = 115D920926D6F65500F5DF35 /* Build configuration list for PBXProject "About This Mac" */;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				de,
+				fr,
+				es,
+				ru,
+				it,
+				Base,
+			);
+			mainGroup = 115D920526D6F65500F5DF35;
+			packageReferences = (
+			);
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				115D920D26D6F65500F5DF35 /* About This Mac */,
+				A32E77D730B87E3900F446A7 /* com.opusit.About-This-Mac.FanHelper */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		115D920C26D6F65500F5DF35 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				115D921626D6F65600F5DF35 /* Assets.xcassets in Resources */,
+				LOCBUILD000000000000001 /* Localizable.strings in Resources */,
+				A35F73FC30757FD200D9FD21 /* Appicon.icon in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		A32E77F230B896F500F446A7 /* ShellScript */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "PLIST_SRC=$(find \"${SRCROOT}\" -name \"com.opusit.About-This-Mac.FanHelper.plist\" -print -quit)\nHELPER_BIN=\"${BUILT_PRODUCTS_DIR}/com.opusit.About-This-Mac.FanHelper\"\n\nmkdir -p \"${TARGET_BUILD_DIR}/${WRAPPER_NAME}/Contents/Library/LaunchDaemons\"\nmkdir -p \"${TARGET_BUILD_DIR}/${WRAPPER_NAME}/Contents/MacOS\"\n\nif [ -f \"$PLIST_SRC\" ]; then\n    cp -f \"$PLIST_SRC\" \"${TARGET_BUILD_DIR}/${WRAPPER_NAME}/Contents/Library/LaunchDaemons/\"\n    echo \"Copied plist from $PLIST_SRC\"\nelse\n    echo \"warning: FanHelper plist not found!\"\nfi\n\nif [ -f \"$HELPER_BIN\" ]; then\n    cp -f \"$HELPER_BIN\" \"${TARGET_BUILD_DIR}/${WRAPPER_NAME}/Contents/MacOS/\"\n    echo \"Copied helper binary from $HELPER_BIN\"\nelse\n    echo \"warning: FanHelper binary not found at $HELPER_BIN\"\nfi\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		115D920A26D6F65500F5DF35 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				LANGSV000000000000001 /* LanguageSelectorView.swift in Sources */,
+				LANGWC000000000000001 /* LanguageSelectorWindowController.swift in Sources */,
+				115D921426D6F65500F5DF35 /* ViewController.swift in Sources */,
+				DC6870582A6473E400CAD908 /* HCSerialNumber.swift in Sources */,
+				DC6870502A640A9F00CAD908 /* HCStartupDisk.swift in Sources */,
+				DC68704E2A63453900CAD908 /* HCRAM.swift in Sources */,
+				72E686C32862453700B8316D /* Reachability.swift in Sources */,
+				C1EDE5632AC9E72900878889 /* CreateDataFiles.swift in Sources */,
+				A3EBEFBE3089250100C7D68D /* ThermalView.swift in Sources */,
+				58B988D926D7ACD80092EC5B /* ViewControllerStorage.swift in Sources */,
+				58B988DA26D7ACD80092EC5B /* ViewControllerSupport.swift in Sources */,
+				58B988D426D7ABFE0092EC5B /* ViewControllerDisplays.swift in Sources */,
+				A39D9D11306435DB00D94BFB /* ContentView.swift in Sources */,
+				D903343B2F7F00AE000528E8 /* HCAudio.swift in Sources */,
+				VCAUDIO0000000000000001 /* ViewControllerAudio.swift in Sources */,
+				A36F1250303C774700876FFD /* AudioDeviceManager.swift in Sources */,
+				DC6870562A6473AE00CAD908 /* HCGPU.swift in Sources */,
+				DC6870462A63334400CAD908 /* HCVersion.swift in Sources */,
+				A33D18DF3088D53D00A78057 /* ViewControllerNetwork.swift in Sources */,
+				C1BAD6FF26D70091008460FB /* WindowController.swift in Sources */,
+				C1LOADIND000000000000001 /* LoadingIndicatorController.swift in Sources */,
+				DC6870482A63336E00CAD908 /* HardwareCollector.swift in Sources */,
+				A33D18DB3088D38B00A78057 /* HCNetworkViewModel.swift in Sources */,
+				A390889D3089304900D410C3 /* HCThermalReader.m in Sources */,
+				114545F62710E3AE0017655D /* Shell.swift in Sources */,
+				A37293F130BEECA800F680C9 /* BluetoothView.swift in Sources */,
+				C1D8307D2AAE57E500ABD4A4 /* Tooltips.swift in Sources */,
+				DC68705C2A6474B600CAD908 /* HCDisplay.swift in Sources */,
+				C1EDE5612AC9E70C00878889 /* InitGlobalVariables.swift in Sources */,
+				A37293F330BEECDF00F680C9 /* ViewControllerBluetooth.swift in Sources */,
+				DC68705A2A6473F000CAD908 /* HCBootloader.swift in Sources */,
+				A33D18DD3088D3F600A78057 /* NetworkView.swift in Sources */,
+				A3EBEFBC308924D500C7D68D /* HCThermalViewModel.swift in Sources */,
+				DC68704C2A6341E700CAD908 /* HCCPU.swift in Sources */,
+				115D922426D6F6AF00F5DF35 /* InsertExtension.swift in Sources */,
+				DC68704A2A633DDD00CAD908 /* HCMacModel.swift in Sources */,
+				115D921226D6F65500F5DF35 /* AppDelegate.swift in Sources */,
+				A3EBEFC13089297E00C7D68D /* HCThermalManager.swift in Sources */,
+				A37293EF30BEEC7000F680C9 /* HCBluetoothViewModel.swift in Sources */,
+				9664A9132BECC81D00B5E306 /* SystemFunctions.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A32E77D430B87E3900F446A7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A32E77F530B899AD00F446A7 /* HCThermalReader.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A32E77F430B8984A00F446A7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A32E77D730B87E3900F446A7 /* com.opusit.About-This-Mac.FanHelper */;
+			targetProxy = A32E77F330B8984A00F446A7 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		LOCVAR00000000000000001 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				LOCEN00000000000000000001 /* en */,
+				A3AAFAA230258D05006D7A5B /* ru */,
+				A324C7D43051C5CD00BC1C47 /* de */,
+				A324C7D53051C8F700BC1C47 /* es */,
+				A324C7D63051C90900BC1C47 /* fr */,
+				A324C7D73051C91700BC1C47 /* it */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		115D921D26D6F65600F5DF35 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_ENTITLEMENTS = "About This Mac/About_This_Mac.entitlements";
+				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = ER43ZD2S4U;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				INFOPLIST_FILE = "About This Mac/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "About This Mac";
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				OTHER_LDFLAGS = "";
+				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OBJC_BRIDGING_HEADER = "About This Mac/Bridge.h";
+				SWIFT_OPTIMIZATION_LEVEL = "-Osize";
+			};
+			name = Release;
+		};
+		115D922026D6F65600F5DF35 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = Appicon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				AUTOMATION_APPLE_EVENTS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = "About This Mac/About_This_Mac.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 001;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = NO;
+				ENABLE_RESOURCE_ACCESS_CALENDARS = NO;
+				ENABLE_RESOURCE_ACCESS_CAMERA = NO;
+				ENABLE_RESOURCE_ACCESS_CONTACTS = NO;
+				ENABLE_RESOURCE_ACCESS_LOCATION = NO;
+				ENABLE_RESOURCE_ACCESS_PHOTO_LIBRARY = NO;
+				INFOPLIST_FILE = "About This Mac/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "About This Mac";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SDKROOT)/usr/lib/swift",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.opusit.About-This-Mac";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				RUNTIME_EXCEPTION_ALLOW_DYLD_ENVIRONMENT_VARIABLES = NO;
+				RUNTIME_EXCEPTION_ALLOW_JIT = NO;
+				RUNTIME_EXCEPTION_ALLOW_UNSIGNED_EXECUTABLE_MEMORY = NO;
+				RUNTIME_EXCEPTION_DEBUGGING_TOOL = NO;
+				RUNTIME_EXCEPTION_DISABLE_EXECUTABLE_PAGE_PROTECTION = NO;
+				RUNTIME_EXCEPTION_DISABLE_LIBRARY_VALIDATION = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "About This Mac/Bridge.h";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		A32E77DC30B87E3900F446A7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.opusit.About-This-Mac.FanHelper";
+				PRODUCT_NAME = "com.opusit.About-This-Mac.FanHelper";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		115D920926D6F65500F5DF35 /* Build configuration list for PBXProject "About This Mac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				115D921D26D6F65600F5DF35 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		115D921E26D6F65600F5DF35 /* Build configuration list for PBXNativeTarget "About This Mac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				115D922026D6F65600F5DF35 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A32E77DD30B87E3900F446A7 /* Build configuration list for PBXNativeTarget "com.opusit.About-This-Mac.FanHelper" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A32E77DC30B87E3900F446A7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 115D920626D6F65500F5DF35 /* Project object */;
+}

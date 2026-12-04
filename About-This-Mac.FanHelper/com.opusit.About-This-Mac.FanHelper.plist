@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.opusit.About-This-Mac.FanHelper</string>
+	<key>BundleProgram</key>
+	<string>Contents/MacOS/com.opusit.About-This-Mac.FanHelper</string>
+	<key>MachServices</key>
+	<dict>
+		<key>com.opusit.About-This-Mac.FanHelper</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

@@ -1,0 +1,280 @@
+//
+//  HCDriveManager.swift
+//  About This Mac
+//
+//  Created by iTGemini on 08.11.2026.
+//
+
+import Foundation
+import IOKit
+import DiskArbitration
+
+struct DriveItem: Identifiable, Hashable, Sendable {
+    let id: UUID
+    let name: String
+    let mountPoint: String
+    let size: String
+    let available: String
+    let percentage: Int
+    let fileSystem: String
+    let isExternal: Bool
+    let isStartup: Bool
+    let isDiskImage: Bool
+    let osVersion: String? // Stores the macOS version, if installed
+    let connectionProtocol: String // Stores physical protocol (Apple Fabric, NVMe, USB, Disk Image, etc.)
+    
+    // Automatic selection of an SF Symbol based on the media type
+    var symbolName: String {
+        if isDiskImage {
+            return "opticaldiscdrive"
+        } else if isExternal {
+            return "externaldrive"
+        } else {
+            return "internaldrive"
+        }
+    }
+    
+    init(
+        id: UUID = UUID(),
+        name: String,
+        mountPoint: String,
+        size: String,
+        available: String,
+        percentage: Int,
+        fileSystem: String,
+        isExternal: Bool,
+        isStartup: Bool,
+        isDiskImage: Bool = false,
+        osVersion: String? = nil,
+        connectionProtocol: String = "Internal"
+    ) {
+        self.id = id
+        self.name = name
+        self.mountPoint = mountPoint
+        self.size = size
+        self.available = available
+        self.percentage = percentage
+        self.fileSystem = fileSystem
+        self.isExternal = isExternal
+        self.isStartup = isStartup
+        self.isDiskImage = isDiskImage
+        self.osVersion = osVersion
+        self.connectionProtocol = connectionProtocol
+    }
+}
+
+final class HCDriveManager: ObservableObject, @unchecked Sendable {
+    @MainActor @Published var drives: [DriveItem] = []
+    
+    nonisolated static let shared = HCDriveManager()
+    
+    init() {
+        Task {
+            await reloadDrives()
+        }
+    }
+    
+    // MARK: - Legacy Support
+    nonisolated func getStartupDisk() -> String { return Self.getStartupDiskNameDirectly() }
+    nonisolated func getStartupDiskInfo() -> String { return Self.getStartupDiskInfoDirectly() }
+    
+    nonisolated static func getStartupDiskInfoDirectly() -> String {
+        guard let content = HardwareCollector.shared.getCachedFileContent(InitGlobVar.storagedataFilePath) else { return "" }
+        let startupName = getStartupDiskNameDirectly()
+        guard !startupName.isEmpty else { return "" }
+        return content.components(separatedBy: .newlines).drop { !$0.contains(startupName) && !$0.contains("Mount Point: /") }.prefix { !$0.isEmpty }.joined(separator: "\n")
+    }
+    
+    nonisolated static func getStartupDiskNameDirectly() -> String {
+        return FileManager.default.displayName(atPath: "/")
+    }
+    
+    // MARK: - Core logic
+    @MainActor
+    func reloadDrives() {
+        Task.detached(priority: .userInitiated) {
+            var foundDrives: [DriveItem] = []
+            let keys: [URLResourceKey] = [
+                .volumeNameKey,
+                .volumeTotalCapacityKey,
+                .volumeAvailableCapacityKey,
+                .volumeLocalizedFormatDescriptionKey,
+                .volumeIsInternalKey
+            ]
+            
+            guard let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) else { return }
+            let actualStartupName = (try? URL(fileURLWithPath: "/").resourceValues(forKeys: [.volumeNameKey]).volumeName) ?? "Macintosh HD"
+            let formatter = ByteCountFormatter()
+            formatter.countStyle = .file
+            formatter.allowedUnits = [.useMB, .useGB, .useTB]
+            
+            for volumeURL in volumes {
+                let path = volumeURL.path
+                guard path == "/" || path.hasPrefix("/Volumes/") else { continue }
+                if Self.isSystemDataVolume(at: path) {
+                    continue
+                }
+                
+                guard let resourceValues = try? volumeURL.resourceValues(forKeys: Set(keys)),
+                      let rawName = resourceValues.volumeName, !rawName.isEmpty,
+                      let totalBytes = resourceValues.volumeTotalCapacity, totalBytes > 0,
+                      let freeBytes = resourceValues.volumeAvailableCapacity else { continue }
+                
+                let lowerName = rawName.lowercased()
+                if lowerName.contains("recovery") ||
+                    lowerName.contains("update") ||
+                    lowerName.contains("preboot") ||
+                    lowerName.contains(" vm") {
+                    continue
+                }
+                
+                let usedBytes = totalBytes - freeBytes
+                let percentInt = Int((Double(usedBytes) / Double(totalBytes) * 100).rounded())
+                let sizeStr = formatter.string(fromByteCount: Int64(totalBytes))
+                let availStr = formatter.string(fromByteCount: Int64(freeBytes))
+                let fileSystem = resourceValues.volumeLocalizedFormatDescription?.uppercased() ?? "APFS"
+                let isInternal = resourceValues.volumeIsInternal ?? true
+                let isExternal = !isInternal
+                let isStartup = (path == "/") || (rawName == actualStartupName)
+                let osVersion = Self.detectOSVersion(at: path)
+                let (protocolName, isDiskImage) = Self.detectConnectionProtocol(at: path, isExternal: isExternal)
+                
+                let drive = DriveItem(
+                    name: rawName,
+                    mountPoint: path,
+                    size: sizeStr,
+                    available: availStr,
+                    percentage: percentInt,
+                    fileSystem: fileSystem,
+                    isExternal: isExternal,
+                    isStartup: isStartup,
+                    isDiskImage: isDiskImage,
+                    osVersion: osVersion,
+                    connectionProtocol: protocolName
+                )
+                
+                if !foundDrives.contains(where: { $0.name == drive.name }) {
+                    foundDrives.append(drive)
+                }
+            }
+            
+            let sortedDrives = foundDrives.sorted { d1, d2 in
+                if d1.isStartup { return true }
+                if d2.isStartup { return false }
+                if d1.isDiskImage != d2.isDiskImage { return !d1.isDiskImage } // Физические диски перед образами DMG
+                return !d1.isExternal && d2.isExternal
+            }
+            
+            await MainActor.run {
+                self.drives = sortedDrives
+            }
+        }
+    }
+    
+    // MARK: - Helpers
+    
+    // Checks via POSIX statfs whether a volume is a system APFS clone (/System/Volumes/Data)
+    nonisolated private static func isSystemDataVolume(at path: String) -> Bool {
+        guard path != "/" else { return false }
+        var stats = statfs()
+        guard statfs(path, &stats) == 0 else { return false }
+        
+        let realMountPoint = withUnsafePointer(to: &stats.f_mntonname) {
+            $0.withMemoryRebound(to: CChar.self, capacity: Int(MAXPATHLEN)) {
+                String(cString: $0)
+            }
+        }
+        
+        return realMountPoint == "/System/Volumes/Data" || realMountPoint.hasPrefix("/System/Volumes/")
+    }
+    
+    // Identifies the connection protocol and disk images (DMG/ISO) via DiskArbitration + IOKit
+    nonisolated private static func detectConnectionProtocol(at mountPoint: String, isExternal: Bool) -> (String, Bool) {
+        let fallback = NSLocalizedString(isExternal ? "storage.external_usb" : "storage.internal", comment: "")
+        
+        guard let session = DASessionCreate(kCFAllocatorDefault) else { return (fallback, false) }
+        let url = URL(fileURLWithPath: mountPoint) as CFURL
+        
+        guard let disk = DADiskCreateFromVolumePath(kCFAllocatorDefault, session, url) else {
+            return (fallback, false)
+        }
+        
+        var currentEntry: io_registry_entry_t = DADiskCopyIOMedia(disk)
+        guard currentEntry != 0 else { return (fallback, false) }
+        
+        var foundProtocol: String?
+        var isDiskImage = false
+        
+        while currentEntry != 0 {
+            if (IOObjectConformsTo(currentEntry, "IOHDIXHDDrive") != 0) || (IOObjectConformsTo(currentEntry, "IOHDIXController") != 0) {
+                isDiskImage = true
+                IOObjectRelease(currentEntry)
+                break
+            }
+            
+            if let prop = IORegistryEntryCreateCFProperty(
+                currentEntry,
+                "Protocol Characteristics" as CFString,
+                kCFAllocatorDefault,
+                0
+            )?.takeRetainedValue() as? [String: Any],
+               let interconnect = prop["Physical Interconnect"] as? String {
+                foundProtocol = interconnect
+                IOObjectRelease(currentEntry)
+                break
+            }
+            
+            var parent: io_registry_entry_t = 0
+            let status = IORegistryEntryGetParentEntry(currentEntry, kIOServicePlane, &parent)
+            IOObjectRelease(currentEntry)
+            
+            if status != KERN_SUCCESS { break }
+            currentEntry = parent
+        }
+        
+        if isDiskImage {
+            return ("Disk Image", true)
+        }
+        
+        guard let rawProtocol = foundProtocol else { return (fallback, false) }
+        
+        switch rawProtocol {
+        case "Apple Fabric":
+            return ("Apple Fabric", false)
+        case "PCI-Express":
+            return ("NVMe", false)
+        case "USB":
+            return ("USB", false)
+        case "Thunderbolt":
+            return ("Thunderbolt", false)
+        case "SATA":
+            return ("SATA", false)
+        case "Secure Digital":
+            return ("SD Card", false)
+        case "Virtual Interface":
+            return ("Disk Image", true)
+        default:
+            return (rawProtocol, false)
+        }
+    }
+    // A helper method for reading SystemVersion.plist on any mounted volume
+    nonisolated private static func detectOSVersion(at volumePath: String) -> String? {
+        let rootPath = volumePath == "/" ? "" : volumePath
+        let plistPath = rootPath + "/System/Library/CoreServices/SystemVersion.plist"
+        
+        guard FileManager.default.fileExists(atPath: plistPath),
+              let dict = NSDictionary(contentsOfFile: plistPath) as? [String: Any] else {
+            return nil
+        }
+        
+        let marketing = dict["ProductMarketingName"] as? String
+            ?? dict["ProductName"] as? String
+            ?? "macOS"
+        let version = dict["ProductUserVisibleVersion"] as? String
+            ?? dict["ProductVersion"] as? String
+            ?? ""
+            
+        return version.isEmpty ? nil : "\(marketing) \(version)"
+    }
+}
+typealias HCStartupDisk = HCDriveManager

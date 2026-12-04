@@ -1,0 +1,230 @@
+/*
+  Localizable.strings
+  About This Mac
+  
+  German localization
+  https://github.com/kgp-macPro
+*/
+
+/* Tooltips */
+"tooltip.bootloader" = "Bootloader: %@\nBoot-Argumente: %@";
+"tooltip.sysinfo" = "Details über Hardware, Netzwerk, Software usw.";
+"tooltip.softupd" = "macOS- und Sicherheitsupdates suchen und installieren";
+
+/* Segmented Control Titles */
+"segment.title.overview" = "Übersicht";
+"segment.title.displays" = "Monitore";
+"segment.title.storage" = "Systemfestplatte";
+"segment.title.audio" = "Audio";
+"segment.title.support" = "Support";
+
+/* Segmented Control Tooltips */
+"segment.tooltip.overview" = "Übersicht über die Systemspezifikationen";
+"segment.tooltip.displays" = "Monitore und Auflösungen";
+"segment.tooltip.storage" = "Startvolumen, Verbindungstyp und verfügbarer Speicherplatz";
+"segment.tooltip.audio" = "Informationen zum Audio-Codec des Mainboards";
+"segment.tooltip.support" = "Support-Links und Hilfe für deinen oder Mac";
+
+/* Storage */
+"storage.available" = "Verfügbar";
+"storage.startup_disk" = "Startvolume";
+
+/* Loading Indicator */
+"loading.data.message" = "Daten werden geladen...";
+
+/* Overview tab – spec row labels */
+"cpu.total_cores" = "Kerne gesamt: %d";
+"cpu.total_cores_unknown" = "Kerne gesamt: Unbekannt";
+"spec.processor" = "Prozessor";
+"spec.chip" = "Chip";
+"spec.memory" = "Speicher";
+"spec.graphics" = "Grafik";
+"spec.display" = "Bildschirm";
+"spec.startup_disk" = "Startvolumen";
+"spec.serial_number" = "Seriennummer";
+"spec.bootloader" = "Bootloader";
+
+/* Overview tab – action buttons */
+"button.system_report" = "Systembericht…";
+"button.software_update" = "Softwareupdate…";
+
+/* Overview tab – credits */
+"credits.text" = "™ and © 1983-2026 
+Anchor Apple & Opus";
+
+/* Displays tab */
+"button.displays_settings" = "Monitoreinstellungen…";
+"displays.preferences" = "Monitoreinstellungen…";
+"displays.none" = "Keine Monitore erkannt";
+
+/* Audio tab */
+"audio.output" = "Ausgang";
+"audio.input" = "Eingang";
+"audio.input_and_output" = "Aus- und Eingang";
+"audio.output_device" = "Ausgabegerät";
+"audio.no_devices" = "Keine Geräte gefunden";
+"audio.volume_output" = "Ausgangslautstärke";
+"audio.volume_input" = "Eingangslautstärke";
+"audio.none" = "Keine";
+"audio.class" = "Typ";
+"audio.device_name" = "Name";
+"audio.manufacturer" = "Hersteller";
+"Built-in" = "Integrierter";
+"Bluetooth" = "Bluetooth";
+"USB" = "USB";
+"Jack" = "Kopfhöreranschluss";
+"unknown" = "Unbekannt";
+"External Headphones" = "Externe Kopfhörer";
+"Mac mini Speakers" = "Mac mini Lautsprecher";
+"virtual_device" = "Virtuelles Gerät";
+
+/* Support Network */
+"segment.title.network" = "Netzwerk";
+"segment.tooltip.network" = "Informationen zu Netzwerkschnittstellen";
+"network.title" = "Netzwerkschnittstellen";
+"network.connected_status" = "Verbunden";
+"network.disconnected" = "Getrennt";
+"network.unknown" = "Unbekannt";
+"network.ip_address" = "IP-Adresse:";
+"network.mac_address" = "MAC-Adresse:";
+"network.subnet_mask" = "Subnetzmaske:";
+"network.router" = "Router:";
+"network.dns" = "DNS-Server:";
+"network.wifi_channel" = "Wi-Fi-Kanal:";
+"network.wifi_txrate" = "Verbindungsrate:";
+"network.title" = "Netzwerk";
+"network.download" = "Download";
+"network.upload" = "Upload";
+"network.per_sec" = "/s";
+"network.controller" = "Controller:";
+"network.driver" = "Treiber:";
+"network.link_speed" = "Verbindungsgeschwindigkeit:";
+"network.ipv6_address" = "IPv6-Adresse:";
+"network.mac_address" = "MAC-Adresse:";
+"network.wifi_ssid" = "WLAN-Netzwerk:";
+"network.wifi_phymode" = "PHY-Modus:";
+"network.wifi_signal" = "Signal / Rauschen:";
+"network.airdrop_supported" = "Unterstützt";
+"network.airdrop_unsupported" = "Nicht unterstützt";
+
+
+/* Support Bluetooth */
+"menu.window.bluetooth" = "Bluetooth";
+"segment.title.bluetooth" = "Bluetooth";
+"segment.tooltip.bluetooth" = "Informationen zu Bluetooth-Geräten";
+"bluetooth.title" = "Bluetooth";
+"bluetooth.status" = "Status";
+"bluetooth.on" = "Ein";
+"bluetooth.off" = "Aus";
+"bluetooth.controller_address" = "Controller-MAC-Adresse";
+"bluetooth.no_devices" = "Keine gekoppelten Bluetooth-Geräte";
+"bluetooth.connected" = "Verbunden";
+"bluetooth.disconnected" = "Nicht verbunden";
+"bluetooth.mac_address" = "MAC-Adresse:";
+"bluetooth.device_type" = "Gerätetyp:";
+"bluetooth.battery" = "Batteriestatus:";
+"bluetooth.rssi" = "Signalstärke:";
+"bluetooth.type.speaker" = "Lautsprecher";
+"bluetooth.type.headphones" = "Kopfhörer / Headset";
+"bluetooth.type.mouse" = "Maus";
+"bluetooth.type.trackpad" = "Trackpad";
+"bluetooth.type.keyboard" = "Tastatur";
+"bluetooth.type.peripheral" = "Peripheriegerät";
+"bluetooth.type.phone" = "Telefon";
+"bluetooth.type.computer" = "Computer";
+"bluetooth.type.device" = "Bluetooth-Gerät";
+"bluetooth.chipset" = "Chipsatz";
+"bluetooth.transport" = "Transport";
+"bluetooth.version" = "Bluetooth-Version";
+"bluetooth.firmware" = "Firmware";
+"bluetooth.device_id" = "Geräte-ID";
+"bluetooth.firmware_colon" = "Firmware:";
+"bluetooth.device_id_colon" = "Geräte-ID:";
+"bluetooth.usb_port" = "USB-Anschluss";
+"bluetooth.usb_internal" = "Intern";
+"bluetooth.usb_external" = "Extern";
+
+/* Support Thermal */
+"segment.title.thermal" = "Sensoren";
+"segment.tooltip.thermal" = "Systemtemperatursensoren anzeigen";
+"thermal.cpu_e" = "Prozessor (CPU):";
+"thermal.gpu" = "Grafik (GPU):";
+"thermal.ssd" = "APPLE SSD Speicher:";
+"thermal.ram" = "Arbeitsspeicher (RAM):";
+"thermal.wifi" = "Wi-Fi Drahtlosmodul:";
+"thermal.airflow" = "Luftstrom (Gehäuse):";
+"thermal.history_title" = "Temperaturverlauf:";
+"thermal.history_loading" = "Daten werden gesammelt, um Verlaufsdiagramme zu zeichnen...";
+"thermal.power_title" = "LEISTUNG";
+"thermal.gpu_power" = "Grafik";
+"thermal.cpu_power" = "Prozessor";
+"thermal.total_power" = "Gesamtleistung";
+"thermal.unit_watt" = "W";
+"thermal.unit_milliwatt" = "mW";
+"thermal.cooling_title" = "KÜHLUNG";
+"thermal.fan_single" = "Lüfter";
+"thermal.fan_title" = "Lüfter %d";
+"thermal.fan_settings_tooltip" = "Lüftereinstellungen";
+"thermal.fan_control_title" = "Kühlungssteuerung";
+"thermal.done" = "Fertig";
+"thermal.mode_title" = "Modus";
+"thermal.mode_auto" = "Auto";
+"thermal.mode_manual" = "Manuell";
+"thermal.mode_curve" = "Kurve";
+"thermal.auto_description" = "Die Lüftergeschwindigkeit wird automatisch von macOS geregelt.";
+"thermal.constant_speed" = "Feste Geschwindigkeit:";
+"thermal.chart_temp" = "Temperatur";
+"thermal.chart_speed" = "Geschwindigkeit";
+"thermal.reset_auto" = "Auf Auto zurücksetzen";
+
+/* Support tab – link titles */
+"support.macos_user_guide" = "macOS-Benutzerhandbuch";
+"support.whats_new" = "Neu in macOS";
+"support.apple_support" = "Apple Support";
+"support.mac_basics" = "Mac-Grundlagen";
+"support.mac_user_guide" = "Mac-Benutzerhandbuch";
+"support.credits" = "™ and © 1983-2026 Anchor Apple & Opus";
+
+/* Language Menu */
+"Language menu" = "Sprache";
+"Select Language menu item" = "Sprache auswählen...";
+"Language selector title" = "Sprache";
+"Cancel" = "Abbrechen";
+"menu.app.title" = "About This Mac";
+"menu.app.about" = "About This Mac";
+"menu.app.services" = "Services";
+"menu.app.hide" = "Hide About This Mac";
+"menu.app.hide_others" = "Hide Others";
+"menu.app.show_all" = "Show All";
+"menu.app.quit" = "Quit About This Mac";
+
+/* Main menu - App menu */
+"About This Mac" = "Über diesen Mac";
+"menu.app.title" = "About This Mac";
+"menu.app.about" = "About This Mac";
+"menu.app.preferences" = "Einstellungen";
+"menu.app.services" = "Dienste";
+"menu.app.hide" = "About This Mac ausblenden";
+"menu.app.hide_others" = "Andere ausblenden";
+"menu.app.show_all" = "Alle einblenden";
+"menu.app.quit" = "About This Mac beenden";
+
+/* Main menu - Window menu */
+"menu.window.title" = "Fenster";
+"menu.window.minimize" = "Minimieren";
+"menu.window.close" = "Schließen";
+"menu.window.zoom" = "Zoomen";
+"menu.window.overview" = "Übersicht";
+"menu.window.displays" = "Monitore";
+"menu.window.storage" = "Systemfestplatte";
+"menu.window.audio" = "Audio";
+"menu.window.network" = "Netzwerk";
+"menu.window.thermal" = "Sensoren";
+"menu.window.support" = "Support";
+"menu.window.bring_all_to_front" = "Alle nach vorn bringen";
+
+/* Toolbar */
+"toolbar.toggle_sidebar" = "Seitenleiste ein-/ausblenden";
+
+/* About window */
+"about.version" = "Version %@ (Build %@)";

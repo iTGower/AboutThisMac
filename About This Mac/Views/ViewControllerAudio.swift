@@ -17,38 +17,101 @@ struct AudioView: View {
     @State private var customModelText: String = ""
     @State private var isDeviceMenuPresented: Bool = false
     
-    private var viewModel: AudioInfo {
-        HCAudio.shared.getAudioInfo()
-    }
+    @State private var audioInfo: AudioInfo = HCAudio.shared.getAudioInfo()
+    @State private var coreAudioRefreshTrigger: UUID = UUID()
+    
+    // Состояния для всплывающего уведомления при копировании
+    @State private var showToast: Bool = false
+    @State private var toastMessage: String = ""
     
     var body: some View {
-        VStack(spacing: 0) {
-            Spacer()
-            VStack(spacing: 12) {
-                Image(systemName: fetchAudioSystemIcon())
-                    .resizable()
-                    .renderingMode(.template)
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: 80, height: 80)
-                    .foregroundColor(.primary)
-                    .padding(.bottom, 16)
-                    .shadow(color: Color.black.opacity(0.5), radius: 12, x: 0, y: 8)
-                
-                deviceSelectorSection
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .background(Color(NSColor.windowBackgroundColor).opacity(menuOpacity == 0.2 ? 0.1 : menuOpacity))
-                    .cornerRadius(15)
-                
-                contentSpecsSection
+        ZStack {
+            VStack(spacing: 0) {
+                Spacer()
+                VStack(spacing: 7) {
+                    Image(systemName: fetchAudioSystemIcon())
+                        .resizable()
+                        .renderingMode(.template)
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 80, height: 80)
+                        .foregroundColor(.primary)
+                        .padding(.bottom, 16)
+                        .shadow(color: Color.black.opacity(0.5), radius: 12, x: 0, y: 8)
+                        .id(coreAudioRefreshTrigger)
+                    
+                    deviceSelectorSection
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                        .background(Color(NSColor.windowBackgroundColor).opacity(menuOpacity == 0.2 ? 0.1 : menuOpacity))
+                        .cornerRadius(15)
+                    
+                    contentSpecsSection
+                }
+                .frame(width: 295)
+                Spacer()
             }
-            .frame(width: 295)
-            Spacer()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            
+            // MARK: - Toast Overlay
+            if showToast {
+                VStack {
+                    Spacer()
+                    HStack(spacing: 8) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundColor(.green)
+                        Text(toastMessage)
+                            .font(.system(size: 12, weight: .medium))
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(VisualEffectView(material: .hudWindow, blendingMode: .withinWindow).cornerRadius(10))
+                    .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 4)
+                    .padding(.bottom, 24)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: showToast)
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
             deviceManager.updateDevices()
             deviceManager.updateActiveDeviceFromSystem()
+            refreshSystemAudioInfo()
+            setupCoreAudioListener()
+        }
+        .onChange(of: deviceManager.selectedOutputDeviceID) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                refreshSystemAudioInfo()
+            }
+        }
+        .onChange(of: deviceManager.selectedInputDeviceID) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                refreshSystemAudioInfo()
+            }
+        }
+    }
+    
+    private func refreshSystemAudioInfo() {
+        Task.detached(priority: .userInitiated) {
+            let info = HCAudio.shared.getAudioInfo()
+            await MainActor.run {
+                self.audioInfo = info
+                self.coreAudioRefreshTrigger = UUID()
+            }
+        }
+    }
+    
+    private func setupCoreAudioListener() {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, DispatchQueue.main) { _, _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                deviceManager.updateDevices()
+                deviceManager.updateActiveDeviceFromSystem()
+                refreshSystemAudioInfo()
+            }
         }
     }
 }
@@ -96,20 +159,39 @@ extension AudioView {
             .padding(.top, 4)
         }
     }
+    
     private func localizeDeviceName(_ name: String) -> String {
-        let lowercased = name.lowercased()
+        let lower = name.lowercased()
         
-        if lowercased.contains("внешние наушники") || lowercased.contains("external headphones") {
-            return "External Headphones"
-        }
-        if lowercased.contains("динамики mac mini") || lowercased.contains("mac mini speakers") {
-            return "Mac mini Speakers"
-        }
-        if lowercased.contains("встроенный микрофон") || lowercased.contains("built-in microphone") {
-            return "Built-in Microphone"
+        if lower == "airplay" {
+            let sourceName = getActiveCoreAudioSourceName()
+            if !sourceName.isEmpty && sourceName.lowercased() != "airplay" {
+                return sourceName
+            }
+            if !audioInfo.codecName.isEmpty && audioInfo.codecName.lowercased() != "airplay" {
+                return audioInfo.codecName
+            }
         }
         
-        return name // If there are no matches, we return the original name.
+        if lower.contains("внешние наушники") || lower == "наушники" ||
+            lower.contains("external headphones") || lower == "headphones" ||
+            lower.contains("écouteurs") || lower.contains("kopfhörer") ||
+            lower.contains("cuffie") || lower.contains("auriculares") {
+            return NSLocalizedString("audio.device.external_headphones", value: "External Headphones", comment: "")
+        }
+        if lower.contains("mac mini") && (lower.contains("динамики") || lower.contains("speakers") || lower.contains("haut-parleurs") || lower.contains("lautsprecher") || lower.contains("altoparlanti") || lower.contains("altavoces")) {
+            return NSLocalizedString("audio.device.mac_mini_speakers", value: "Mac mini Speakers", comment: "")
+        }
+        if lower.contains("встроенные динамики") || lower.contains("built-in speakers") ||
+            lower.contains("haut-parleurs") || lower.contains("lautsprecher") ||
+            lower.contains("altoparlanti") || lower.contains("altavoces") {
+            return NSLocalizedString("audio.device.builtin_speakers", value: "Built-in Speakers", comment: "")
+        }
+        if lower.contains("встроенный микрофон") || lower.contains("built-in microphone") {
+            return NSLocalizedString("audio.device.builtin_mic", value: "Built-in Microphone", comment: "")
+        }
+        
+        return name
     }
     
     private var deviceMenuPicker: some View {
@@ -145,6 +227,7 @@ extension AudioView {
                 } else {
                     ForEach(currentDevices) { device in
                         let isSelected = device.id == currentSelectedID
+                        let resolvedName = localizeDeviceName(device.name)
                         
                         Button(action: {
                             if selectedTab == 0 {
@@ -165,7 +248,7 @@ extension AudioView {
                                     .background(isSelected ? Color.blue : Color.primary.opacity(0.2))
                                     .clipShape(Circle())
                                 
-                                Text(localizeDeviceName(device.name))
+                                Text(resolvedName)
                                     .font(.system(size: 13))
                                     .lineLimit(2)
                                     .foregroundColor(.secondary)
@@ -185,84 +268,172 @@ extension AudioView {
             .frame(width: 295)
         }
     }
-    
-    // Dynamic specifications section below the main block
+}
+// MARK: - Specifications Section (Click-to-Copy + Hex Tooltips + Adaptive Width)
+extension AudioView {
     private var contentSpecsSection: some View {
         let currentDevices = selectedTab == 0 ? deviceManager.outputDevices : deviceManager.inputDevices
         let currentSelectedID = selectedTab == 0 ? deviceManager.selectedOutputDeviceID : deviceManager.selectedInputDeviceID
         let activeDevice = currentDevices.first(where: { $0.id == currentSelectedID })
         let rawDeviceName = activeDevice?.name ?? String(localized: "audio.no_devices")
-        let transportType = activeDevice != nil ? parseTransportType(for: rawDeviceName) : "—"
-        let manufacturer = activeDevice != nil ? parseManufacturer(for: rawDeviceName) : "—"
+        
+        let hasHCAudioData = selectedTab == 0 && (
+            !audioInfo.vendorName.isEmpty ||
+            !audioInfo.codecName.isEmpty ||
+            !audioInfo.layoutId.isEmpty ||
+            !audioInfo.deviceName.isEmpty
+        )
+        
+        let driverUpper = audioInfo.driver.uppercased()
+        let isBluetooth = driverUpper.contains("BLUETOOTH") || driverUpper.contains("ВLUETOOTH")
+        let isBuiltInMac = driverUpper == "BUILT-IN" || driverUpper == "VIRTUAL" || driverUpper == "AIRPLAY"
+        let isWirelessOrDigital = driverUpper == "USB" ||
+            driverUpper == "HDMI" ||
+            driverUpper == "DISPLAYPORT" ||
+            isBluetooth ||
+            isBuiltInMac
         
         return VStack(spacing: 6) {
-            AudioSpecRow(label: LocalizedStringKey("audio.class"), value: transportType)
-            
-            AudioSpecRow(label: LocalizedStringKey("audio.device_name"), value: localizeDeviceName(rawDeviceName))
-            
-            AudioSpecRow(label: LocalizedStringKey("audio.manufacturer"), value: manufacturer)
+            if activeDevice == nil {
+                AudioSpecRow(label: String(localized: "audio.class"), value: "—")
+                AudioSpecRow(label: String(localized: "audio.device_name"), value: rawDeviceName)
+                AudioSpecRow(label: String(localized: "audio.manufacturer"), value: "—")
+            } else if hasHCAudioData {
+                if !audioInfo.driver.isEmpty {
+                    AudioSpecRow(
+                        label: isWirelessOrDigital
+                            ? NSLocalizedString("audio.spec.transport", value: "Transport", comment: "")
+                            : NSLocalizedString("audio.spec.driver", value: "Driver", comment: ""),
+                        value: audioInfo.driver
+                    )
+                }
+                if !audioInfo.codecName.isEmpty {
+                    AudioSpecRow(
+                        label: isWirelessOrDigital
+                            ? NSLocalizedString("audio.spec.product", value: "Product", comment: "")
+                            : NSLocalizedString("audio.spec.codec", value: "Codec", comment: ""),
+                        value: localizeDeviceName(audioInfo.codecName),
+                        tooltip: audioInfo.codecHex
+                    )
+                }
+                if !audioInfo.vendorName.isEmpty && !isBluetooth {
+                    AudioSpecRow(
+                        label: (driverUpper == "HDMI" || driverUpper == "DISPLAYPORT")
+                            ? NSLocalizedString("audio.spec.graphics_card", value: "Graphics Card", comment: "")
+                            : NSLocalizedString("audio.spec.vendor", value: "Vendor", comment: ""),
+                        value: audioInfo.vendorName,
+                        tooltip: audioInfo.vendorHex
+                    )
+                }
+                if !audioInfo.deviceName.isEmpty && !isBuiltInMac {
+                    AudioSpecRow(
+                        label: isBluetooth
+                            ? NSLocalizedString("audio.spec.interface", value: "Interface", comment: "")
+                            : NSLocalizedString("audio.spec.device_id", value: "Device ID", comment: ""),
+                        value: audioInfo.deviceName,
+                        tooltip: audioInfo.deviceHex
+                    )
+                }
+                if !audioInfo.layoutId.isEmpty && !isBluetooth {
+                    AudioSpecRow(
+                        label: NSLocalizedString("audio.spec.layout_id", value: "Layout ID", comment: ""),
+                        value: audioInfo.layoutId
+                    )
+                }
+            } else {
+                AudioSpecRow(label: String(localized: "audio.class"), value: parseTransportType(for: rawDeviceName))
+                AudioSpecRow(label: String(localized: "audio.device_name"), value: localizeDeviceName(rawDeviceName))
+                AudioSpecRow(label: String(localized: "audio.manufacturer"), value: parseManufacturer(for: rawDeviceName))
+            }
         }
+        .frame(width: 340)
         .padding(.horizontal, 4)
-        .padding(.vertical, 12)
+        .padding(.top, 2)
+        .padding(.bottom, 12)
         .background(Color(NSColor.windowBackgroundColor).opacity(menuOpacity == 0 ? 0 : menuOpacity))
         .cornerRadius(15)
     }
     
-    // MARK: - Audio Spec Row
     @ViewBuilder
-    private func AudioSpecRow(label: LocalizedStringKey, value: String) -> some View {
-        HStack {
+    private func AudioSpecRow(label: String, value: String, tooltip: String = "") -> some View {
+        let clickToCopyText = NSLocalizedString("click_to_copy", value: "Click to copy", comment: "Click to copy hint")
+        let baseInfo = tooltip.isEmpty ? value : "\(value) [\(tooltip)]"
+        let finalTooltip = "\(baseInfo) — \(clickToCopyText)"
+        
+        HStack(spacing: 8) {
             Text(label)
                 .foregroundColor(.secondary)
-            Spacer()
+                .fixedSize(horizontal: true, vertical: false)
+            Spacer(minLength: 8)
             Text(LocalizedStringKey(value))
                 .fontWeight(.medium)
                 .foregroundColor(.primary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.85)
                 .truncationMode(.tail)
         }
         .font(.system(size: 12))
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 10)
         .padding(.vertical, 5)
         .background(Color(NSColor.windowBackgroundColor).opacity(0.4))
         .cornerRadius(8)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard value != "—" else { return }
+            copyToClipboard(text: value)
+            triggerToast(message: NSLocalizedString("copied", value: "Copied", comment: "Copied success message"))
+        }
+        .onHover { isHovered in
+            if isHovered && value != "—" {
+                NSCursor.pointingHand.set()
+            } else {
+                NSCursor.arrow.set()
+            }
+        }
+        .help(finalTooltip)
     }
     
-    // MARK: - Interface icon management logic
+    private func copyToClipboard(text: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.declareTypes([.string], owner: nil)
+        pasteboard.setString(text, forType: .string)
+    }
+    
+    private func triggerToast(message: String) {
+        toastMessage = message
+        withAnimation {
+            showToast = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            withAnimation {
+                showToast = false
+            }
+        }
+    }
+}
+// MARK: - Interface Icon Management Logic (From Donor)
+extension AudioView {
     private func getMenuDeviceIcon(_ name: String) -> String {
         if selectedTab == 1 {
+            let lower = name.lowercased()
+            if lower.contains("наушники") || lower.contains("headph") || lower.contains("headset") || lower.contains("airpods") {
+                return "headphones"
+            }
             return "mic.fill"
         }
         
-        let lowercased = name.lowercased()
-        
-        // HEADPHONE PRIORITY
-        if lowercased.contains("наушники") || lowercased.contains("headphones") ||
-            lowercased.contains("headset") || lowercased.contains("hoco") ||
-            lowercased.contains("w35") || lowercased.contains("samsung") {
-            return "headphones"
+        let lower = name.lowercased()
+        if lower == "airplay" {
+            let realName = localizeDeviceName(name)
+            return resolveIconForDevice(driver: "AIRPLAY", codec: realName, device: name, activeSource: realName)
         }
         
-        // PRIORITY FOR BLUETOOTH SPEAKERS
-        let isBluetooth = parseTransportType(for: name).lowercased().contains("bluetooth")
-        if isBluetooth {
-            return "hifispeaker.fill"
-        }
-        
-        if lowercased.contains("mac mini") || lowercased.contains("built-in") ||
-            lowercased.contains("динамики") || lowercased.contains("встроенный") {
-            return "macmini.fill"
-        }
-        
-        if lowercased.contains("tv") || lowercased.contains("lg") || lowercased.contains("webos") { return "tv" }
-        if lowercased.contains("tv") || lowercased.contains("Toshiba") { return "tv" }
-        if lowercased.contains("vg32") || lowercased.contains("display") || lowercased.contains("monitor") { return "display" }
-        
-        if lowercased.contains("omni") || lowercased.contains("surround") || lowercased.contains("usb audio") || lowercased.contains("usb") {
-            return "speaker.wave.2.fill"
-        }
-        
-        return "speaker.wave.2.fill"
+        return resolveIconForDevice(
+            driver: "",
+            codec: name,
+            device: name,
+            activeSource: ""
+        )
     }
     
     private func fetchAudioSystemIcon() -> String {
@@ -273,68 +444,157 @@ extension AudioView {
             return selectedTab == 0 ? "speaker.wave.2.fill" : "mic.fill"
         }
         
-        let lowercasedName = activeDevice.name.lowercased()
+        if selectedTab == 1 {
+            return getMenuDeviceIcon(activeDevice.name)
+        }
         
-        // We check whether these are headphones (even if they are connected via Bluetooth).
-        let isHeadphones = lowercasedName.contains("наушники") || lowercasedName.contains("headphones") ||
-        lowercasedName.contains("headset") || lowercasedName.contains("hoco") ||
-        lowercasedName.contains("w35") || lowercasedName.contains("samsung")
+        return resolveIconForDevice(
+            driver: audioInfo.driver,
+            codec: audioInfo.codecName.isEmpty ? activeDevice.name : audioInfo.codecName,
+            device: audioInfo.deviceName.isEmpty ? activeDevice.name : audioInfo.deviceName,
+            activeSource: getActiveCoreAudioSourceName()
+        )
+    }
+    
+    private func resolveIconForDevice(driver: String, codec: String, device: String, activeSource: String) -> String {
+        let driverUp = driver.uppercased()
+        let codecUp = codec.uppercased()
+        let deviceUp = device.uppercased()
+        let sourceUp = activeSource.uppercased()
+        let allText = "\(driverUp) \(codecUp) \(deviceUp) \(sourceUp)"
         
-        if selectedTab == 0 && isHeadphones {
+        // 0. AirPlay
+        if driverUp == "AIRPLAY" || allText.contains("AIRPLAY") {
+            return "airplayaudio"
+        }
+        
+        // 1. Headphones / Headsets
+        if allText.contains("НАУШНИКИ") || allText.contains("HEADPH") ||
+            allText.contains("HEADSET") || allText.contains("EARPHONES") ||
+            allText.contains("AIRPODS") || allText.contains("HOCO") ||
+            allText.contains("W35") || allText.contains("SAMSUNG") {
             return "headphones"
         }
         
-        // If it’s Bluetooth but *not* headphones, then it’s a wireless speaker.
-        let isBluetooth = parseTransportType(for: activeDevice.name).lowercased().contains("bluetooth")
-        if selectedTab == 0 && isBluetooth {
+        // 2. Built-in Mac / Hackintosh Speakers
+        if allText.contains("MAC MINI") || allText.contains("ДИНАМИКИ") ||
+            allText.contains("BUILT-IN") || allText.contains("ВСТРОЕНН") ||
+            driverUp.contains("APPLEALC") || driverUp.contains("HDAUNIVERSAL") ||
+            codecUp.contains("REALTEK") || codecUp.contains("ALC") {
+            
+            let modelID = HCMacModel.shared.getModelIdentifier().lowercased()
+            if modelID.contains("imac") { return "desktopcomputer" }
+            if modelID.contains("macpro") { return "macpro.gen3.fill" }
+            if modelID.contains("mini") || modelID.contains("mac16,10") { return "macmini.fill" }
+            if modelID.contains("macbook") || modelID.contains("book") { return "laptopcomputer" }
+            if modelID.contains("studio") { return "macstudio.fill" }
+            
+            return "macmini.fill"
+        }
+        
+        // 3. Bluetooth Speakers
+        if driverUp.contains("BLUETOOTH") || driverUp.contains("ВLUETOOTH") ||
+            allText.contains("BLUETOOTH") || allText.contains("COLUMN") ||
+            allText.contains("EDIFIER") || allText.contains("SOUNDBAR") ||
+            allText.contains("JBL") || allText.contains("SONY") ||
+            allText.contains("BOSE") || allText.contains("CHARGE") ||
+            allText.contains("FLIP") || allText.contains("BOOMBOX") {
             return "hifispeaker.fill"
         }
         
-        // For all other standard wired/integrated devices
-        let icon = getMenuDeviceIcon(activeDevice.name)
-        if selectedTab == 1 && icon == "headphones" {
-            return "headphones"
+        // 4. TVs
+        if allText.contains("TV") || allText.contains("WEBOS") ||
+            allText.contains("TOSHIBA") || allText.contains("TELEVISION") {
+            return "tv"
         }
         
-        return selectedTab == 1 ? "mic.fill" : icon
+        // 5. Monitors
+        if driverUp == "DISPLAYPORT" || allText.contains("VG32") ||
+            allText.contains("DISPLAY") || allText.contains("MONITOR") {
+            return "display"
+        }
+        
+        if allText.contains("IMAC") {
+            return "desktopcomputer"
+        }
+        
+        // 6. External USB Audio
+        if driverUp == "USB" || allText.contains("USB") ||
+            allText.contains("OMNI") || allText.contains("SURROUND") {
+            return "speaker.wave.2.fill"
+        }
+        
+        return "speaker.wave.2.fill"
+    }
+    
+    private func getActiveCoreAudioSourceName() -> String {
+        var deviceID = AudioDeviceID(0)
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &deviceID) == noErr,
+              deviceID != 0 else { return "" }
+        
+        var dataSourceID: UInt32 = 0
+        var sourceSize = UInt32(MemoryLayout<UInt32>.size)
+        var sourceAddress = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyDataSource,
+            mScope: kAudioObjectPropertyScopeOutput,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        guard AudioObjectGetPropertyData(deviceID, &sourceAddress, 0, nil, &sourceSize, &dataSourceID) == noErr else { return "" }
+        
+        var cfName: Unmanaged<CFString>?
+        var nameAddress = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyDataSourceNameForIDCFString,
+            mScope: kAudioObjectPropertyScopeOutput,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        let status = withUnsafeMutablePointer(to: &dataSourceID) { inputPtr in
+            withUnsafeMutablePointer(to: &cfName) { outputPtr in
+                var translation = AudioValueTranslation(
+                    mInputData: inputPtr,
+                    mInputDataSize: UInt32(MemoryLayout<UInt32>.size),
+                    mOutputData: outputPtr,
+                    mOutputDataSize: UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+                )
+                var translationSize = UInt32(MemoryLayout<AudioValueTranslation>.size)
+                return AudioObjectGetPropertyData(deviceID, &nameAddress, 0, nil, &translationSize, &translation)
+            }
+        }
+        if status == noErr, let name = cfName?.takeRetainedValue() as String? {
+            return name
+        }
+        return ""
     }
 }
-
-// MARK: - Parsing Device Name Strings (Safe approach supporting Localizable.strings keys)
+// MARK: - Fallback Parsing Device Name Strings
 extension AudioView {
-    
     private func parseTransportType(for name: String) -> String {
         let lowercased = name.lowercased()
         
         if lowercased.contains("iriun") || lowercased.contains("virtual") || lowercased.contains("виртуальное") {
             return NSLocalizedString("virtual_device", comment: "Virtual device transport type")
         }
-        
-        if lowercased.contains("внешние наушники") || lowercased.contains("внешний микрофон") {
+        if lowercased.contains("внешние наушники") || lowercased.contains("внешний микрофон") ||
+            lowercased.contains("external headphones") || lowercased.contains("external microphone") {
             return "Jack"
         }
-        if lowercased.contains("built-in") || lowercased.contains("динамики") || lowercased.contains("встроенный") || lowercased.contains("микрофон") {
-            return "Built-in"
-        }
-        if lowercased.contains("external headphones") || lowercased.contains("external microphone") {
-            return "Jack"
-        }
-        if lowercased.contains("built-in") || lowercased.contains("speakers") || lowercased.contains("built-in") || lowercased.contains("microphone") {
+        if lowercased.contains("built-in") || lowercased.contains("динамики") || lowercased.contains("встроенный") ||
+            lowercased.contains("микрофон") || lowercased.contains("speakers") || lowercased.contains("microphone") {
             return "Built-in"
         }
         if lowercased.contains("vg32") || lowercased.contains("display") || lowercased.contains("monitor") {
             return "DisplayPort"
         }
-        if lowercased.contains("tv") || lowercased.contains("lg") || lowercased.contains("hdmi") {
+        if lowercased.contains("tv") || lowercased.contains("lg") || lowercased.contains("toshiba") || lowercased.contains("hdmi") {
             return "HDMI"
         }
-        if lowercased.contains("tv") || lowercased.contains("Toshiba") || lowercased.contains("hdmi") {
-            return "HDMI"
-        }
-        if lowercased.contains("bluetooth") || lowercased.contains("hoco") || lowercased.contains("w35") || lowercased.contains("airpods") {
-            return "Bluetooth"
-        }
-        if lowercased.contains("bluetooth") || lowercased.contains("edifier") || lowercased.contains("r1280db") || lowercased.contains("airpods") {
+        if lowercased.contains("bluetooth") || lowercased.contains("hoco") || lowercased.contains("w35") ||
+            lowercased.contains("airpods") || lowercased.contains("edifier") || lowercased.contains("r1280db") {
             return "Bluetooth"
         }
         
@@ -344,30 +604,23 @@ extension AudioView {
     private func parseManufacturer(for name: String) -> String {
         let lowercased = name.lowercased()
         
-        if lowercased.contains("iriun") {
-            return "Iriun"
-        }
-        
-        if lowercased.contains("внешние наушники") || lowercased.contains("внешний микрофон") || lowercased.contains("sennheiser") {
-            return "Sennheiser"
-        }
-        if lowercased.contains("external headphones") || lowercased.contains("external microphone") || lowercased.contains("sennheiser") {
+        if lowercased.contains("iriun") { return "Iriun" }
+        if lowercased.contains("внешние наушники") || lowercased.contains("внешний микрофон") ||
+            lowercased.contains("external headphones") || lowercased.contains("external microphone") ||
+            lowercased.contains("sennheiser") {
             return "Sennheiser"
         }
         if lowercased.contains("vg32vqm5b") { return "ASUS" }
         if lowercased.contains("lg tv") || lowercased.contains("sscr2") { return "LG" }
-        if lowercased.contains("toshiba tv") || lowercased.contains("toshiba") { return "TOSHIBA" }
+        if lowercased.contains("toshiba") { return "TOSHIBA" }
         if lowercased.contains("sb omni") || lowercased.contains("surround") || lowercased.contains("omni") || lowercased.contains("creative") {
             return "Creative Technology Ltd"
         }
         if lowercased.contains("usb audio system") { return "KTMicro" }
         if lowercased.contains("samsung") { return "Samsung" }
-        
-        if lowercased.contains("apple") || lowercased.contains("airpods") || lowercased.contains("mac mini") || lowercased.contains("динамики") || lowercased.contains("микрофон") {
-            return "Apple Inc"
-        }
-        
-        if lowercased.contains("apple") || lowercased.contains("airpods") || lowercased.contains("mac mini") || lowercased.contains("speakers") || lowercased.contains("microphone") || lowercased.contains("iphone") {
+        if lowercased.contains("apple") || lowercased.contains("airpods") || lowercased.contains("mac mini") ||
+            lowercased.contains("динамики") || lowercased.contains("микрофон") || lowercased.contains("speakers") ||
+            lowercased.contains("microphone") || lowercased.contains("iphone") {
             return "Apple Inc"
         }
         if lowercased.contains("hoco") { return "HOCO" }
@@ -375,13 +628,11 @@ extension AudioView {
         if lowercased.contains("sony") { return "SONY" }
         if lowercased.contains("jbl") { return "JBL" }
         if lowercased.contains("bose") { return "BOSE" }
-        if lowercased.contains("iphone") { return "Apple Inc" }
         if lowercased.contains("logitech") || lowercased.contains("c920") { return "Logitech" }
         
         return NSLocalizedString("unknown", comment: "Unknown manufacturer")
     }
 }
-
 
 // MARK: - Helpers Outside Structure
 struct MenuHoverModifier: ViewModifier {
@@ -395,10 +646,7 @@ struct MenuHoverModifier: ViewModifier {
                           : Color(NSColor.separatorColor).opacity(0))
                     .cornerRadius(10)
             )
-        
             .onHover { h in withAnimation(.linear(duration: 0.25)) { isHovered = h } }
     }
 }
-
-
 

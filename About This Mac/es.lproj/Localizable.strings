@@ -76,6 +76,20 @@ Anchor Apple & Opus";
 "External Headphones" = "Auriculares externos";
 "Mac mini Speakers" = "Altavoces de Mac mini";
 "virtual_device" = "Dispositivo virtual";
+/* --- Audio Specs & Devices --- */
+"audio.spec.transport" = "Transporte";
+"audio.spec.driver" = "Controlador";
+"audio.spec.product" = "Producto";
+"audio.spec.codec" = "Códec";
+"audio.spec.graphics_card" = "Tarjeta gráfica";
+"audio.spec.vendor" = "Fabricante";
+"audio.spec.interface" = "Interfaz";
+"audio.spec.device_id" = "ID del dispositivo";
+"audio.spec.layout_id" = "Layout ID";
+"audio.device.external_headphones" = "Auriculares externos";
+"audio.device.mac_mini_speakers" = "Altavoces del Mac mini";
+"audio.device.builtin_speakers" = "Altavoces integrados";
+"audio.device.builtin_mic" = "Micrófono integrado";
 
 /* Support Network */
 "segment.title.network" = "Neto";

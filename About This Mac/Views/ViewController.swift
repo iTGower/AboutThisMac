@@ -168,7 +168,7 @@ struct OverviewView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
-                .frame(minWidth: 130)
+//                .frame(minWidth: 130)
                 .help(viewModel.softwareUpdateButtonTooltip)
             }
             

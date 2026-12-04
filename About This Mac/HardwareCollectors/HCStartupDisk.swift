@@ -232,15 +232,17 @@ final class HCDriveManager: ObservableObject, @unchecked Sendable {
             currentEntry = parent
         }
         
+        let diskImage = NSLocalizedString("storage.protocol.disk_image", value: "Disk Image", comment: "Connection type of a mounted disk image (DMG/ISO)")
+        
         if isDiskImage {
-            return ("Disk Image", true)
+            return (diskImage, true)
         }
         
         guard let rawProtocol = foundProtocol else { return (fallback, false) }
         
         switch rawProtocol {
         case "Apple Fabric":
-            return ("Apple Fabric", false)
+            return (NSLocalizedString("storage.protocol.apple_fabric", value: "Apple Fabric", comment: "Apple Silicon internal storage interconnect"), false)
         case "PCI-Express":
             return ("NVMe", false)
         case "USB":
@@ -250,9 +252,9 @@ final class HCDriveManager: ObservableObject, @unchecked Sendable {
         case "SATA":
             return ("SATA", false)
         case "Secure Digital":
-            return ("SD Card", false)
+            return (NSLocalizedString("storage.protocol.sd_card", value: "SD Card", comment: "Connection type of an SD card"), false)
         case "Virtual Interface":
-            return ("Disk Image", true)
+            return (diskImage, true)
         default:
             return (rawProtocol, false)
         }

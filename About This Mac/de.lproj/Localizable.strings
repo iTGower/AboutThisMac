@@ -23,14 +23,19 @@
 "segment.tooltip.displays" = "Monitore und Auflösungen";
 "segment.tooltip.storage" = "Startvolumen, Verbindungstyp und verfügbarer Speicherplatz";
 "segment.tooltip.audio" = "Informationen zum Audio-Codec des Mainboards";
-"segment.tooltip.support" = "Support-Links und Hilfe für deinen oder Mac";
+"segment.tooltip.support" = "Support-Links und Hilfe für deinen Mac";
 
 /* Storage */
 "storage.available" = "Verfügbar";
 "storage.startup_disk" = "Startvolume";
+"storage.internal" = "Intern";
+"storage.external_usb" = "Extern";
+"storage.protocol.apple_fabric" = "Apple Fabric";
+"storage.protocol.sd_card" = "SD-Karte";
+"storage.protocol.disk_image" = "Disk-Image";
 
 /* Loading Indicator */
-"loading.data.message" = "Daten werden geladen...";
+"loading.data.message" = "Daten werden geladen…";
 
 /* Overview tab – spec row labels */
 "cpu.total_cores" = "Kerne gesamt: %d";
@@ -56,6 +61,9 @@ Anchor Apple & Opus";
 "button.displays_settings" = "Monitoreinstellungen…";
 "displays.preferences" = "Monitoreinstellungen…";
 "displays.none" = "Keine Monitore erkannt";
+"displays.internal" = "Integrierter Monitor";
+"displays.virtual" = "Virtueller Monitor";
+"displays.unknown" = "";
 
 /* Audio tab */
 "audio.output" = "Ausgang";
@@ -69,7 +77,7 @@ Anchor Apple & Opus";
 "audio.class" = "Typ";
 "audio.device_name" = "Name";
 "audio.manufacturer" = "Hersteller";
-"Built-in" = "Integrierter";
+"Built-in" = "Integriert";
 "Bluetooth" = "Bluetooth";
 "USB" = "USB";
 "Jack" = "Kopfhöreranschluss";
@@ -91,15 +99,18 @@ Anchor Apple & Opus";
 "audio.device.mac_mini_speakers" = "Mac mini-Lautsprecher";
 "audio.device.builtin_speakers" = "Interne Lautsprecher";
 "audio.device.builtin_mic" = "Internes Mikrofon";
+"audio.device.model_mic" = "%@-Mikrofon";
+"audio.device.model_speakers" = "%@-Lautsprecher";
+"audio.unknown_device" = "Unbekanntes Gerät";
+"click_to_copy" = "Zum Kopieren klicken";
+"copied" = "Kopiert";
 /* Support Network */
 "segment.title.network" = "Netzwerk";
 "segment.tooltip.network" = "Informationen zu Netzwerkschnittstellen";
-"network.title" = "Netzwerkschnittstellen";
 "network.connected_status" = "Verbunden";
 "network.disconnected" = "Getrennt";
 "network.unknown" = "Unbekannt";
 "network.ip_address" = "IP-Adresse:";
-"network.mac_address" = "MAC-Adresse:";
 "network.subnet_mask" = "Subnetzmaske:";
 "network.router" = "Router:";
 "network.dns" = "DNS-Server:";
@@ -167,7 +178,7 @@ Anchor Apple & Opus";
 "thermal.wifi" = "Wi-Fi Drahtlosmodul:";
 "thermal.airflow" = "Luftstrom (Gehäuse):";
 "thermal.history_title" = "Temperaturverlauf:";
-"thermal.history_loading" = "Daten werden gesammelt, um Verlaufsdiagramme zu zeichnen...";
+"thermal.history_loading" = "Daten werden gesammelt, um Verlaufsdiagramme zu zeichnen…";
 "thermal.power_title" = "LEISTUNG";
 "thermal.gpu_power" = "Grafik";
 "thermal.cpu_power" = "Prozessor";
@@ -194,22 +205,17 @@ Anchor Apple & Opus";
 "support.macos_user_guide" = "macOS-Benutzerhandbuch";
 "support.whats_new" = "Neu in macOS";
 "support.apple_support" = "Apple Support";
+"support.hackintosh_guide" = "Hackintosh-Anleitung";
 "support.mac_basics" = "Mac-Grundlagen";
 "support.mac_user_guide" = "Mac-Benutzerhandbuch";
 "support.credits" = "™ and © 1983-2026 Anchor Apple & Opus";
 
 /* Language Menu */
 "Language menu" = "Sprache";
-"Select Language menu item" = "Sprache auswählen...";
+"Select Language menu item" = "Sprache auswählen…";
 "Language selector title" = "Sprache";
 "Cancel" = "Abbrechen";
-"menu.app.title" = "About This Mac";
-"menu.app.about" = "About This Mac";
-"menu.app.services" = "Services";
-"menu.app.hide" = "Hide About This Mac";
-"menu.app.hide_others" = "Hide Others";
-"menu.app.show_all" = "Show All";
-"menu.app.quit" = "Quit About This Mac";
+"OK" = "OK";
 
 /* Main menu - App menu */
 "About This Mac" = "Über diesen Mac";

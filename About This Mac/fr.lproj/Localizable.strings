@@ -27,9 +27,14 @@
 /* Storage */
 "storage.available" = "Disponible";
 "storage.startup_disk" = "Disque de démarrage";
+"storage.internal" = "Interne";
+"storage.external_usb" = "Externe";
+"storage.protocol.apple_fabric" = "Apple Fabric";
+"storage.protocol.sd_card" = "Carte SD";
+"storage.protocol.disk_image" = "Image disque";
 
 /* Loading Indicator */
-"loading.data.message" = "Chargement des données...";
+"loading.data.message" = "Chargement des données…";
 
 /* Onglet Aperçu – étiquettes de spécifications */
 "cpu.total_cores" = "Total des cœurs : %d";
@@ -55,6 +60,9 @@ Anchor Apple & Opus";
 "button.displays_settings" = "Préférences des écrans…";
 "displays.preferences" = "Préférences des écrans…";
 "displays.none" = "Aucun écran détecté";
+"displays.internal" = "Écran intégré";
+"displays.virtual" = "Écran virtuel";
+"displays.unknown" = "";
 
 /* Onglet Audio */
 "audio.output" = "Sortie";
@@ -90,21 +98,24 @@ Anchor Apple & Opus";
 "audio.device.mac_mini_speakers" = "Haut-parleurs du Mac mini";
 "audio.device.builtin_speakers" = "Haut-parleurs intégrés";
 "audio.device.builtin_mic" = "Microphone intégré";
+"audio.device.model_mic" = "Microphone %@";
+"audio.device.model_speakers" = "Haut-parleurs %@";
+"audio.unknown_device" = "Appareil inconnu";
+"click_to_copy" = "Cliquer pour copier";
+"copied" = "Copié";
 
 /* Support Network */
 "segment.title.network" = "Réseau";
 "segment.tooltip.network" = "Informations sur les interfaces réseau";
-"network.title" = "Interfaces Réseau";
 "network.connected_status" = "Connecté";
 "network.disconnected" = "Déconnecté";
 "network.unknown" = "Inconnu";
-"network.ip_address" = "Adresse IP:";
-"network.mac_address" = "Adresse MAC:";
-"network.subnet_mask" = "Masque de sous-réseau:";
-"network.router" = "Routeur:";
-"network.dns" = "Serveurs DNS:";
-"network.wifi_channel" = "Canal Wi-Fi:";
-"network.wifi_txrate" = "Vitesse de liaison:";
+"network.ip_address" = "Adresse IP :";
+"network.subnet_mask" = "Masque de sous-réseau :";
+"network.router" = "Routeur :";
+"network.dns" = "Serveurs DNS :";
+"network.wifi_channel" = "Canal Wi-Fi :";
+"network.wifi_txrate" = "Vitesse de liaison :";
 "network.title" = "Réseau";
 "network.download" = "Réception";
 "network.upload" = "Envoi";
@@ -161,14 +172,14 @@ Anchor Apple & Opus";
 /* Support Thermal */
 "segment.title.thermal" = "Capteurs";
 "segment.tooltip.thermal" = "Afficher les capteurs de température du système";
-"thermal.cpu_e" = "Processeur (CPU):";
-"thermal.gpu" = "Graphiques (GPU):";
-"thermal.ssd" = "Stockage APPLE SSD:";
-"thermal.ram" = "Mémoire (RAM):";
-"thermal.wifi" = "Module sans fil Wi-Fi:";
-"thermal.airflow" = "Flux d'air (Boîtier):";
-"thermal.history_title" = "Historique des températures:";
-"thermal.history_loading" = "Collecte de données pour créer des graphiques historiques...";
+"thermal.cpu_e" = "Processeur (CPU) :";
+"thermal.gpu" = "Graphiques (GPU) :";
+"thermal.ssd" = "Stockage APPLE SSD :";
+"thermal.ram" = "Mémoire (RAM) :";
+"thermal.wifi" = "Module sans fil Wi-Fi :";
+"thermal.airflow" = "Flux d'air (Boîtier) :";
+"thermal.history_title" = "Historique des températures :";
+"thermal.history_loading" = "Collecte de données pour créer des graphiques historiques…";
 "thermal.power_title" = "PUISSANCE";
 "thermal.gpu_power" = "Graphismes";
 "thermal.cpu_power" = "Processeur";
@@ -203,9 +214,10 @@ Anchor Apple & Opus";
 
 /* Menu Langue */
 "Language menu" = "Langue";
-"Select Language menu item" = "Sélectionner la langue...";
+"Select Language menu item" = "Sélectionner la langue…";
 "Language selector title" = "Langue";
 "Cancel" = "Annuler";
+"OK" = "OK";
 
 /* Main menu - App menu */
 "About This Mac" = "À propos de ce Mac";
@@ -227,7 +239,7 @@ Anchor Apple & Opus";
 "menu.window.displays" = "Écrans";
 "menu.window.storage" = "Disque système";
 "menu.window.audio" = "Audio";
-"menu.window.network" = "Interfaces réseau";
+"menu.window.network" = "Réseau";
 "menu.window.thermal" = "Capteurs";
 "menu.window.support" = "Assistance";
 "menu.window.bring_all_to_front" = "Tout ramener au premier plan";

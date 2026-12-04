@@ -112,4 +112,4 @@ chmod +x build.sh
 
 ## Автор
 
-**Made by opusiT** ([@iTGower](https://github.com))
+**Made by opusiT** **2026 iTGower**([@iTGower](https://github.com/iTGower)) & **2024 Perez987** ([@Perez987](https://github.com/perez987))

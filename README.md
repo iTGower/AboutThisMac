@@ -112,4 +112,4 @@ This project is licensed under the MIT License — see the [LICENSE](LICENSE) fi
 
 ## Author
 
-**Made by opusiT** ([@iTGower](https://github.com))
+**Made by opusiT** **2026 iTGower**([@iTGower](https://github.com/iTGower)) & **2024 Perez987** ([@Perez987](https://github.com/perez987))

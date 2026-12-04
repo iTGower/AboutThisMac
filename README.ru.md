@@ -2,11 +2,6 @@
 
 [English](README.md) | **Русский**
 
-![macOS](https://shields.io)
-![Architecture](https://shields.io)
-![Swift](https://shields.io)
-[![License: MIT](https://shields.io)](LICENSE)
-[![Build Status](https://github.com)](https://github.com)
 
 **Your Mac. At a glance.**
 

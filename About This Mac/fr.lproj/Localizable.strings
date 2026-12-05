@@ -90,6 +90,11 @@ Anchor Apple & Opus";
 "audio.device.mac_mini_speakers" = "Haut-parleurs du Mac mini";
 "audio.device.builtin_speakers" = "Haut-parleurs intégrés";
 "audio.device.builtin_mic" = "Microphone intégré";
+"audio.device.model_mic" = "Microphone %@";
+"audio.device.model_speakers" = "Haut-parleurs %@";
+"audio.unknown_device" = "Appareil inconnu";
+"click_to_copy" = "Cliquer pour copier";
+"copied" = "Copié";
 
 /* Support Network */
 "segment.title.network" = "Réseau";

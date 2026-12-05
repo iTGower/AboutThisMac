@@ -91,6 +91,11 @@ Anchor Apple & Opus";
 "audio.device.mac_mini_speakers" = "Altoparlanti Mac mini";
 "audio.device.builtin_speakers" = "Altoparlanti integrati";
 "audio.device.builtin_mic" = "Microfono integrato";
+"audio.device.model_mic" = "Microfono %@";
+"audio.device.model_speakers" = "Altoparlanti %@";
+"audio.unknown_device" = "Dispositivo sconosciuto";
+"click_to_copy" = "Fai clic per copiare";
+"copied" = "Copiato";
 
 /* Support Network */
 "segment.title.network" = "Netto";

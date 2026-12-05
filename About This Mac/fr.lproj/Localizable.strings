@@ -167,6 +167,9 @@ Anchor Apple & Opus";
 "bluetooth.usb_port" = "Port USB";
 "bluetooth.usb_internal" = "Interne";
 "bluetooth.usb_external" = "Externe";
+"bluetooth.not_found" = "Introuvable";
+"bluetooth.no_hardware_title" = "Module Bluetooth introuvable";
+"bluetooth.no_hardware_subtitle" = "L'adaptateur est absent ou désactivé dans les paramètres du BIOS";
 
 
 /* Support Thermal */

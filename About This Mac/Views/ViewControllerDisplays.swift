@@ -23,7 +23,6 @@ enum DisplaysViewModel {
     static func buildDisplayList() -> [DisplayInfo] {
         let collector = HardwareCollector.shared
         let count = collector.numberOfDisplays
-        
         let activeIDs = fetchActiveDisplayIDs()
         var result: [DisplayInfo] = []
         var hasBuiltInDisplay = false
@@ -410,12 +409,12 @@ struct DisplaysView: View {
                                     .foregroundColor(.primary)
                                     .lineLimit(1)
                                     .multilineTextAlignment(.center)
-                                Text(display.connectionType.localizedName)
+                               /* Text(display.connectionType.localizedName)
                                     .font(.system(size: 10, weight: .bold))
                                     .foregroundColor(.primary)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
-                                    .background(.quaternary, in: Capsule())
+                                    .background(.quaternary, in: Capsule())*/
                                 
                                 VStack(spacing: 4) {
                                     Text(display.resolution)

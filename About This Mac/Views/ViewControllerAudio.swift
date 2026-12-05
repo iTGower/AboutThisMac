@@ -500,14 +500,7 @@ extension AudioView {
             driverUp.contains("APPLEALC") || driverUp.contains("HDAUNIVERSAL") ||
             codecUp.contains("REALTEK") || codecUp.contains("ALC") {
             
-            let modelID = HCMacModel.shared.getModelIdentifier().lowercased()
-            if modelID.contains("imac") { return "desktopcomputer" }
-            if modelID.contains("macpro") { return "macpro.gen3.fill" }
-            if modelID.contains("mini") || modelID.contains("mac16,10") { return "macmini.fill" }
-            if modelID.contains("macbook") || modelID.contains("book") { return "laptopcomputer" }
-            if modelID.contains("studio") { return "macstudio.fill" }
-            
-            return "macmini.fill"
+            return HCMacModel.shared.deviceSymbolName(filled: true, fallback: "macmini.fill")
         }
         
         // 3. Bluetooth Speakers

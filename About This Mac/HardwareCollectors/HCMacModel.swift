@@ -30,6 +30,29 @@ class HCMacModel {
         return "Unknown"
     }
 
+    /// SF Symbol matching the kind of Mac (laptop, iMac, mini, Studio, Pro).
+    /// Apple Silicon identifiers ("Mac16,13") no longer say "MacBook", so the marketing
+    /// name is checked together with the identifier (which still works for Intel and
+    /// Hackintosh models such as "MacBookPro16,1" or "iMac20,1").
+    /// - Parameters:
+    ///   - filled: use the `.fill` variants where SF Symbols provides them.
+    ///   - fallback: symbol returned when the kind of Mac cannot be determined.
+    func deviceSymbolName(filled: Bool = false, fallback: String = "desktopcomputer") -> String {
+        getMacModel()
+        let modelID = getModelIdentifier()
+        let key = [modelID, macModels[modelID] ?? "", macName]
+            .joined(separator: " ")
+            .lowercased()
+        let fill = filled ? ".fill" : ""
+
+        if key.contains("macbook") || key.contains("book") { return "laptopcomputer" }
+        if key.contains("imac") { return "desktopcomputer" }
+        if key.contains("mac pro") || key.contains("macpro") { return "macpro.gen3" + fill }
+        if key.contains("mini") { return "macmini" + fill }
+        if key.contains("studio") { return "macstudio" + fill }
+        return fallback
+    }
+
     /// Lookup order: the `macModels` table; if the identifier is unknown, the cached
     /// "CPU Names" entry that System Information stores in com.apple.SystemProfiler.plist.
     private func getMacName() -> String {

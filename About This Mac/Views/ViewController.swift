@@ -326,23 +326,8 @@ class OverviewViewModel: ObservableObject {
                 }
             }
         
-           self.hasCustomLogo = false
-
-            let modelID = HCMacModel.shared.getModelIdentifier().lowercased()
-            
-            if modelID.contains("imac") {
-                self.logoSymbolName = "desktopcomputer"
-            } else if modelID.contains("macpro") {
-                self.logoSymbolName = "macpro.gen3"
-            } else if modelID.contains("mini") || modelID.contains("mac16,10") {
-                self.logoSymbolName = "macmini"
-            } else if modelID.contains("macbook") || modelID.contains("book") {
-                self.logoSymbolName = "laptopcomputer"
-            } else if modelID.contains("studio") {
-                self.logoSymbolName = "macstudio"
-            } else {
-                self.logoSymbolName = "desktopcomputer"
-            }
+            self.hasCustomLogo = false
+            self.logoSymbolName = HCMacModel.shared.deviceSymbolName()
         }
     
     // MARK: - Navigation / Actions

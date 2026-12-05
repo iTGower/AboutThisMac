@@ -285,11 +285,8 @@
 		DC6870442A63332C00CAD908 /* HardwareCollectors */ = {
 			isa = PBXGroup;
 			children = (
-				A37293EE30BEEC6700F680C9 /* HCBluetoothViewModel.swift */,
-				A390889C3089304300D410C3 /* HCThermalReader.m */,
-				A3EBEFC03089297900C7D68D /* HCThermalManager.swift */,
-				A3EBEFBB308924CC00C7D68D /* HCThermalViewModel.swift */,
 				D903343A2F7F00AE000528E8 /* HCAudio.swift */,
+				A37293EE30BEEC6700F680C9 /* HCBluetoothViewModel.swift */,
 				DC6870592A6473F000CAD908 /* HCBootloader.swift */,
 				DC68704B2A6341E700CAD908 /* HCCPU.swift */,
 				DC68705B2A6474B600CAD908 /* HCDisplay.swift */,
@@ -299,6 +296,9 @@
 				DC68704D2A63453900CAD908 /* HCRAM.swift */,
 				DC6870572A6473E400CAD908 /* HCSerialNumber.swift */,
 				DC68704F2A640A9F00CAD908 /* HCStartupDisk.swift */,
+				A3EBEFC03089297900C7D68D /* HCThermalManager.swift */,
+				A390889C3089304300D410C3 /* HCThermalReader.m */,
+				A3EBEFBB308924CC00C7D68D /* HCThermalViewModel.swift */,
 				DC6870452A63334400CAD908 /* HCVersion.swift */,
 			);
 			path = HardwareCollectors;

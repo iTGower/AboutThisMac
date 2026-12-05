@@ -179,15 +179,24 @@ extension AudioView {
             lower.contains("cuffie") || lower.contains("auriculares") {
             return NSLocalizedString("audio.device.external_headphones", value: "External Headphones", comment: "")
         }
-        if lower.contains("mac mini") && (lower.contains("динамики") || lower.contains("speakers") || lower.contains("haut-parleurs") || lower.contains("lautsprecher") || lower.contains("altoparlanti") || lower.contains("altavoces")) {
-            return NSLocalizedString("audio.device.mac_mini_speakers", value: "Mac mini Speakers", comment: "")
+        // macOS names built-in devices after the Mac model and in the *system* language
+        // (e.g. "Micrófono del MacBook Air"), so rebuild the name in the app's language.
+        if let model = Self.macModelName(in: name) {
+            if Self.isMicrophoneName(lower) {
+                return String(format: NSLocalizedString("audio.device.model_mic", value: "%@ Microphone", comment: "Built-in microphone of a Mac model, e.g. MacBook Air Microphone"), model)
+            }
+            if Self.isSpeakersName(lower) {
+                return String(format: NSLocalizedString("audio.device.model_speakers", value: "%@ Speakers", comment: "Built-in speakers of a Mac model, e.g. MacBook Air Speakers"), model)
+            }
         }
         if lower.contains("встроенные динамики") || lower.contains("built-in speakers") ||
             lower.contains("haut-parleurs") || lower.contains("lautsprecher") ||
             lower.contains("altoparlanti") || lower.contains("altavoces") {
             return NSLocalizedString("audio.device.builtin_speakers", value: "Built-in Speakers", comment: "")
         }
-        if lower.contains("встроенный микрофон") || lower.contains("built-in microphone") {
+        if lower.contains("встроенный микрофон") || lower.contains("built-in microphone") ||
+            lower.contains("micrófono integrado") || lower.contains("internes mikrofon") ||
+            lower.contains("microphone intégré") || lower.contains("microfono integrato") {
             return NSLocalizedString("audio.device.builtin_mic", value: "Built-in Microphone", comment: "")
         }
         
@@ -341,9 +350,9 @@ extension AudioView {
                     )
                 }
             } else {
-                AudioSpecRow(label: String(localized: "audio.class"), value: parseTransportType(for: rawDeviceName))
+                AudioSpecRow(label: String(localized: "audio.class"), value: parseTransportType(for: activeDevice))
                 AudioSpecRow(label: String(localized: "audio.device_name"), value: localizeDeviceName(rawDeviceName))
-                AudioSpecRow(label: String(localized: "audio.manufacturer"), value: parseManufacturer(for: rawDeviceName))
+                AudioSpecRow(label: String(localized: "audio.manufacturer"), value: parseManufacturer(for: activeDevice))
             }
         }
         .frame(width: 340)
@@ -573,7 +582,42 @@ extension AudioView {
 }
 // MARK: - Fallback Parsing Device Name Strings
 extension AudioView {
-    private func parseTransportType(for name: String) -> String {
+    /// Mac models that appear in the names macOS gives to built-in audio devices.
+    /// Longest names first so "MacBook Air" wins over "MacBook" and "iMac Pro" over "iMac".
+    private static let macModelNames = [
+        "MacBook Air", "MacBook Pro", "MacBook Neo", "MacBook",
+        "iMac Pro", "iMac", "Mac mini", "Mac Studio", "Mac Pro"
+    ]
+    
+    /// Returns the Mac model contained in a device name, spelled as in the name.
+    static func macModelName(in name: String) -> String? {
+        for model in macModelNames {
+            if let range = name.range(of: model, options: .caseInsensitive) {
+                return String(name[range])
+            }
+        }
+        return nil
+    }
+    
+    /// Case- and accent-insensitive form, so "Micrófono" matches "micro".
+    private static func folded(_ name: String) -> String {
+        name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    }
+
+    /// "micro" covers Microphone / Micrófono / Microfono / Micro.
+    static func isMicrophoneName(_ name: String) -> Bool {
+        let text = folded(name)
+        return ["micro", "mikrofon", "микрофон"].contains { text.contains($0) }
+    }
+
+    static func isSpeakersName(_ name: String) -> Bool {
+        let text = folded(name)
+        return ["speakers", "altavoces", "haut-parleurs", "lautsprecher", "altoparlanti", "динамики"]
+            .contains { text.contains($0) }
+    }
+    
+    private func parseTransportType(for device: AudioDevice?) -> String {
+        let name = device?.name ?? ""
         let lowercased = name.lowercased()
         
         if lowercased.contains("iriun") || lowercased.contains("virtual") || lowercased.contains("виртуальное") {
@@ -581,11 +625,22 @@ extension AudioView {
         }
         if lowercased.contains("внешние наушники") || lowercased.contains("внешний микрофон") ||
             lowercased.contains("external headphones") || lowercased.contains("external microphone") {
-            return "Jack"
+            return NSLocalizedString("Jack", comment: "Headphone jack transport type")
         }
-        if lowercased.contains("built-in") || lowercased.contains("динамики") || lowercased.contains("встроенный") ||
+        
+        // Prefer the transport reported by CoreAudio: it does not depend on the system language.
+        let transport = device?.transportType ?? ""
+        switch transport {
+        case "Built-in": return NSLocalizedString("Built-in", comment: "Built-in transport type")
+        case "Virtual": return NSLocalizedString("virtual_device", comment: "Virtual device transport type")
+        case "USB", "Bluetooth", "HDMI", "DisplayPort", "Thunderbolt", "AirPlay": return transport
+        default: break
+        }
+        
+        if Self.macModelName(in: name) != nil ||
+            lowercased.contains("built-in") || lowercased.contains("динамики") || lowercased.contains("встроенный") ||
             lowercased.contains("микрофон") || lowercased.contains("speakers") || lowercased.contains("microphone") {
-            return "Built-in"
+            return NSLocalizedString("Built-in", comment: "Built-in transport type")
         }
         if lowercased.contains("vg32") || lowercased.contains("display") || lowercased.contains("monitor") {
             return "DisplayPort"
@@ -601,8 +656,14 @@ extension AudioView {
         return "USB"
     }
     
-    private func parseManufacturer(for name: String) -> String {
+    private func parseManufacturer(for device: AudioDevice?) -> String {
+        let name = device?.name ?? ""
         let lowercased = name.lowercased()
+        
+        // Built-in devices, or any device named after a Mac model, are made by Apple.
+        if device?.transportType == "Built-in" || Self.macModelName(in: name) != nil {
+            return "Apple Inc."
+        }
         
         if lowercased.contains("iriun") { return "Iriun" }
         if lowercased.contains("внешние наушники") || lowercased.contains("внешний микрофон") ||
@@ -621,7 +682,7 @@ extension AudioView {
         if lowercased.contains("apple") || lowercased.contains("airpods") || lowercased.contains("mac mini") ||
             lowercased.contains("динамики") || lowercased.contains("микрофон") || lowercased.contains("speakers") ||
             lowercased.contains("microphone") || lowercased.contains("iphone") {
-            return "Apple Inc"
+            return "Apple Inc."
         }
         if lowercased.contains("hoco") { return "HOCO" }
         if lowercased.contains("edifier") { return "EDIFIER" }
@@ -630,6 +691,10 @@ extension AudioView {
         if lowercased.contains("bose") { return "BOSE" }
         if lowercased.contains("logitech") || lowercased.contains("c920") { return "Logitech" }
         
+        // Last resort before "Unknown": whatever the driver reports to CoreAudio.
+        if let manufacturer = device?.manufacturer, !manufacturer.isEmpty {
+            return manufacturer
+        }
         return NSLocalizedString("unknown", comment: "Unknown manufacturer")
     }
 }

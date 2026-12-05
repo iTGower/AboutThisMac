@@ -124,7 +124,11 @@ struct AudioDevice: Identifiable, Hashable {
     let name: String
     let isInput: Bool
     let isOutput: Bool
+    /// Language-independent transport identifier: "Built-in", "USB", "Bluetooth", "HDMI",
+    /// "DisplayPort", "Thunderbolt", "AirPlay", "Virtual", or "" when unknown.
     let transportType: String
+    /// Manufacturer as reported by CoreAudio (may be empty).
+    var manufacturer: String = ""
 }
 
 // MARK: - Audio Device Manager
@@ -369,15 +373,16 @@ class AudioDeviceManager: ObservableObject {
             
             let name = getDeviceName(id)
             let transport = getDeviceTransportType(id)
+            let manufacturer = getDeviceManufacturer(id)
             
             let hasInputStreams = hasStreams(id, isInput: true)
             let hasOutputStreams = hasStreams(id, isInput: false)
             
             if hasOutputStreams {
-                outputs.append(AudioDevice(id: id, name: name, isInput: false, isOutput: true, transportType: transport))
+                outputs.append(AudioDevice(id: id, name: name, isInput: false, isOutput: true, transportType: transport, manufacturer: manufacturer))
             }
             if hasInputStreams {
-                inputs.append(AudioDevice(id: id, name: name, isInput: true, isOutput: false, transportType: transport))
+                inputs.append(AudioDevice(id: id, name: name, isInput: true, isOutput: false, transportType: transport, manufacturer: manufacturer))
             }
         }
         
@@ -485,7 +490,8 @@ class AudioDeviceManager: ObservableObject {
         
         var dataSize: UInt32 = 0
         let sizeStatus = AudioObjectGetPropertyDataSize(id, &propertyAddress, 0, nil, &dataSize)
-        guard sizeStatus == noErr && dataSize > 0 else { return "Unknown Device" }
+        let unknownName = NSLocalizedString("audio.unknown_device", value: "Unknown Device", comment: "Audio device without a name")
+        guard sizeStatus == noErr && dataSize > 0 else { return unknownName }
         
         var maxName: Unmanaged<CFString>?
         let status = AudioObjectGetPropertyData(id, &propertyAddress, 0, nil, &dataSize, &maxName)
@@ -493,7 +499,20 @@ class AudioDeviceManager: ObservableObject {
         if status == noErr, let name = maxName?.takeRetainedValue() {
             return name as String
         }
-        return "Unknown Device"
+        return unknownName
+    }
+    
+    private func getDeviceManufacturer(_ id: AudioObjectID) -> String {
+        var propertyAddress = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyDeviceManufacturerCFString,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var dataSize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        var manufacturer: Unmanaged<CFString>?
+        let status = AudioObjectGetPropertyData(id, &propertyAddress, 0, nil, &dataSize, &manufacturer)
+        guard status == noErr, let value = manufacturer?.takeRetainedValue() else { return "" }
+        return (value as String).trimmingCharacters(in: .whitespacesAndNewlines)
     }
     
     private func getDeviceTransportType(_ id: AudioObjectID) -> String {
@@ -506,15 +525,18 @@ class AudioDeviceManager: ObservableObject {
         var transportType: UInt32 = 0
         
         let status = AudioObjectGetPropertyData(id, &propertyAddress, 0, nil, &dataSize, &transportType)
-        guard status == noErr else { return "USB" }
+        guard status == noErr else { return "" }
         
         switch transportType {
-        case kAudioDeviceTransportTypeBuiltIn: return "Встроенный"
+        case kAudioDeviceTransportTypeBuiltIn: return "Built-in"
         case kAudioDeviceTransportTypeUSB: return "USB"
         case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: return "Bluetooth"
         case kAudioDeviceTransportTypeHDMI: return "HDMI"
+        case kAudioDeviceTransportTypeDisplayPort: return "DisplayPort"
+        case kAudioDeviceTransportTypeThunderbolt: return "Thunderbolt"
         case kAudioDeviceTransportTypeAirPlay: return "AirPlay"
-        default: return "USB"
+        case kAudioDeviceTransportTypeVirtual, kAudioDeviceTransportTypeAggregate, kAudioDeviceTransportTypeAutoAggregate: return "Virtual"
+        default: return ""
         }
     }
     

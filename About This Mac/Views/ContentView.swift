@@ -18,7 +18,7 @@ struct ContentView: View {
                 LoadingView()
             }
         }
-        .frame(minWidth: 680, minHeight: 420)
+        .frame(minWidth: 732, minHeight: 420)
         .background(
             WindowAccessor { window in
                 window.setFrameAutosaveName("AboutThisMacMainWindow")

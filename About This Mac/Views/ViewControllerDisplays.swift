@@ -389,7 +389,7 @@ struct DisplaysView: View {
                         Image(systemName: "display.trianglebadge.exclamationmark")
                             .font(.system(size: 48))
                             .foregroundColor(.secondary)
-                        Text("No displays found")
+                        Text(NSLocalizedString("displays.none", value: "No displays detected", comment: "No displays found"))
                             .font(.headline)
                     }
                     .frame(maxWidth: .infinity, minHeight: 300)

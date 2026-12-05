@@ -253,18 +253,18 @@
 		C055B7FA2ED5D89700246967 /* Views */ = {
 			isa = PBXGroup;
 			children = (
-				A37293F230BEECDB00F680C9 /* ViewControllerBluetooth.swift */,
+				A36F124F303C774700876FFD /* AudioDeviceManager.swift */,
 				A37293F030BEECA500F680C9 /* BluetoothView.swift */,
-				A33D18DE3088D53700A78057 /* ViewControllerNetwork.swift */,
-				A33D18DC3088D3EF00A78057 /* NetworkView.swift */,
-				A3EBEFBD308924FC00C7D68D /* ThermalView.swift */,
 				A39D9D10306435D300D94BFB /* ContentView.swift */,
 				LANGSV000000000000002 /* LanguageSelectorView.swift */,
 				LANGWC000000000000002 /* LanguageSelectorWindowController.swift */,
+				A33D18DC3088D3EF00A78057 /* NetworkView.swift */,
+				A3EBEFBD308924FC00C7D68D /* ThermalView.swift */,
 				115D921326D6F65500F5DF35 /* ViewController.swift */,
 				VCAUDIO0000000000000002 /* ViewControllerAudio.swift */,
-				A36F124F303C774700876FFD /* AudioDeviceManager.swift */,
+				A37293F230BEECDB00F680C9 /* ViewControllerBluetooth.swift */,
 				58B988D326D7ABFE0092EC5B /* ViewControllerDisplays.swift */,
+				A33D18DE3088D53700A78057 /* ViewControllerNetwork.swift */,
 				58B988D626D7ACD70092EC5B /* ViewControllerStorage.swift */,
 				58B988D726D7ACD80092EC5B /* ViewControllerSupport.swift */,
 				C1BAD6FE26D70091008460FB /* WindowController.swift */,

@@ -192,6 +192,9 @@ class AppState: ObservableObject {
             // trigger a "setting value during update" AttributeGraph assertion.
             _ = Tooltips.shared.macModeltoolTip
             DispatchQueue.main.async {
+                // Pre-load mounted volumes so the Storage tab has its cards ready
+                // and drops in from the top like the other tabs.
+                _ = HCDriveManager.shared
                 AppState.shared.isDataLoaded = true
             }
         }

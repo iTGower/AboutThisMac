@@ -1,0 +1,256 @@
+/* 
+  Localizable.strings
+  About This Mac
+  
+ Russian localization
+ iTGeminiНакопители
+*/
+
+/* Tooltips */
+"tooltip.bootloader" = "Загрузчик: %@\nЗагрузочные аргументы: %@";
+"tooltip.sysinfo" = "  Подробные данные об оборудовании, сети, программном обеспечении и т. д.";
+"tooltip.softupd" = "  Найти и установить обновления ОС и безопасности";
+
+/* Segmented Control Titles */
+"segment.title.overview" = "Обзор";
+"segment.title.displays" = "Дисплей";
+"segment.title.storage" = "Накопители";
+"segment.title.audio" = "Аудиоустройства";
+"segment.title.support" = "Поддержка";
+
+/* Segmented Control Tooltips */
+"segment.tooltip.overview" = "Общее предоставление технических характеристик";
+"segment.tooltip.displays" = "Экраны и разрешения";
+"segment.tooltip.storage" = "Загрузочный диск и накопители";
+"segment.tooltip.audio" = "Информация об аудиоустройствах";
+"segment.tooltip.support" = "Представление ссылок на поддержку для помощи по вашему Mac";
+
+/* Storage */
+"storage.available" = "Доступно";
+"storage.startup_disk" = "Загрузочный диск";
+"storage.internal" = "Внутренний";
+"storage.external_usb" = "Внешний";
+"storage.protocol.apple_fabric" = "Apple Fabric";
+"storage.protocol.sd_card" = "SD-карта";
+"storage.protocol.disk_image" = "Образ диска";
+
+/* Loading Indicator */
+"loading.data.message" = "Загрузка данных…";
+
+/* Overview tab – spec row labels */
+"cpu.total_cores" = "Общее количество ядер: %d";
+"cpu.total_cores_unknown" = "Общее количество ядер: неизвестно";
+"spec.processor" = "Процессор ";
+"spec.chip" = "Чип ";
+"spec.memory" = "Память ";
+"spec.graphics" = "Графика ";
+"spec.display" = "Дисплей ";
+"spec.startup_disk" = "Загрузочный диск ";
+"spec.serial_number" = "Серийный номер ";
+"spec.bootloader" = "Загрузчик ";
+
+/* Overview tab – action buttons */
+"button.system_report" = "О системе…   ";
+"button.software_update" = "Обновление ПО…";
+
+/* Overview tab – credits */
+"credits.text" = "™ and © 1983-2026 
+Anchor Apple & Opus";
+
+/* Displays tab */
+//"displays.preferences" = "Настройки дисплея ";
+"button.displays_settings" = "Настройки дисплея…";
+"displays.none" = "Дисплеи не обнаружены";
+"displays.internal" = "Встроенный дисплей";
+"displays.virtual" = "Виртуальный дисплей";
+"displays.unknown" = "";
+"displays.connection.builtIn" = "Встроенный дисплей";
+"displays.connection.virtual" = "Виртуальный дисплей";
+"displays.connection.unknown" = "Неизвестный тип";
+
+/* --- Audio Tab General --- */
+"audio.output" = "Выход";
+"audio.input" = "Вход";
+"audio.input_and_output" = "Выход и вход";
+"audio.output_device" = "Устройство вывода";
+"audio.no_devices" = "Устройства не найдены";
+"audio.volume_output" = "Громкость на выходе";
+"audio.volume_input" = "Громкость на входе";
+"audio.none" = "Нет";
+"audio.class" = "Тип";
+"audio.device_name" = "Имя";
+"audio.manufacturer" = "Производитель";
+"Built-in" = "Встроенный";
+"Bluetooth" = "Bluetooth";
+"USB" = "USB";
+"Jack" = "Порт наушников";
+"unknown" = "Неизвестно";
+"External Headphones" = "Внешние наушники";
+"Mac mini Speakers" = "Динамик Mac mini";
+"virtual_device" = "Виртуальное устройство";
+/* --- Audio Specs & Devices --- */
+"audio.spec.transport" = "Транспорт";
+"audio.spec.driver" = "Драйвер";
+"audio.spec.product" = "Продукт";
+"audio.spec.codec" = "Кодек";
+"audio.spec.graphics_card" = "Видеокарта";
+"audio.spec.vendor" = "Производитель";
+"audio.spec.interface" = "Интерфейс";
+"audio.spec.device_id" = "ID устройства";
+"audio.spec.layout_id" = "Layout ID";
+"audio.device.external_headphones" = "Внешние наушники";
+"audio.device.mac_mini_speakers" = "Динамики Mac mini";
+"audio.device.builtin_speakers" = "Встроенные динамики";
+"audio.device.builtin_mic" = "Встроенный микрофон";
+"audio.device.model_mic" = "Микрофон %@";
+"audio.device.model_speakers" = "Динамики %@";
+"audio.unknown_device" = "Неизвестное устройство";
+"click_to_copy" = "Нажмите, чтобы скопировать";
+"copied" = "Скопировано";
+
+/* Support Network */
+"segment.title.network" = "Сеть";
+"segment.tooltip.network" = "Информация о сетевых интерфейсах";
+"network.connected_status" = "Подключено";
+"network.disconnected" = "Отключено";
+"network.unknown" = "Неизвестно";
+"network.ip_address" = "IP-адрес:";
+"network.subnet_mask" = "Маска подсети:";
+"network.router" = "Маршрутизатор:";
+"network.dns" = "DNS-серверы:";
+"network.wifi_channel" = "Канал Wi-Fi:";
+"network.wifi_txrate" = "Скорость связи:";
+"network.title" = "Сеть";
+"network.download" = "Загрузка";
+"network.upload" = "Отправка";
+"network.per_sec" = "/с";
+"network.controller" = "Контроллер:";
+"network.driver" = "Драйвер:";
+"network.link_speed" = "Скорость соединения:";
+"network.ipv6_address" = "Адрес IPv6:";
+"network.mac_address" = "MAC-адрес:";
+"network.wifi_ssid" = "Сеть Wi-Fi:";
+"network.wifi_phymode" = "Режим PHY:";
+"network.wifi_signal" = "Сигнал / Шум:";
+"network.airdrop_supported" = "Поддерживается";
+"network.airdrop_unsupported" = "Не поддерживается";
+
+
+/* Support Bluetooth */
+"menu.window.bluetooth" = "Bluetooth";
+"segment.title.bluetooth" = "Bluetooth";
+"segment.tooltip.bluetooth" = "Информация об устройствах Bluetooth";
+"bluetooth.title" = "Bluetooth";
+"bluetooth.status" = "Статус";
+"bluetooth.on" = "Включён";
+"bluetooth.off" = "Выключен";
+"bluetooth.controller_address" = "MAC-адрес контроллера";
+"bluetooth.no_devices" = "Нет сопряжённых Bluetooth-устройств";
+"bluetooth.connected" = "Подключено";
+"bluetooth.disconnected" = "Не подключено";
+"bluetooth.mac_address" = "MAC-адрес:";
+"bluetooth.device_type" = "Тип устройства:";
+"bluetooth.battery" = "Заряд батареи:";
+"bluetooth.rssi" = "Уровень сигнала:";
+"bluetooth.type.speaker" = "Аудиосистема";
+"bluetooth.type.headphones" = "Наушники / Гарнитура";
+"bluetooth.type.mouse" = "Мышь";
+"bluetooth.type.trackpad" = "Трекпад";
+"bluetooth.type.keyboard" = "Клавиатура";
+"bluetooth.type.peripheral" = "Периферия";
+"bluetooth.type.phone" = "Телефон";
+"bluetooth.type.computer" = "Компьютер";
+"bluetooth.type.device" = "Bluetooth-устройство";
+"bluetooth.chipset" = "Чипсет";
+"bluetooth.transport" = "Транспорт";
+"bluetooth.version" = "Версия Bluetooth";
+"bluetooth.firmware" = "Прошивка";
+"bluetooth.device_id" = "ID устройства";
+"bluetooth.firmware_colon" = "Прошивка:";
+"bluetooth.device_id_colon" = "ID устройства:";
+"bluetooth.usb_port" = "USB-порт";
+"bluetooth.usb_internal" = "Внутренний";
+"bluetooth.usb_external" = "Внешний";
+"bluetooth.not_found" = "Не обнаружен";
+"bluetooth.no_hardware_title" = "Модуль Bluetooth не обнаружен";
+"bluetooth.no_hardware_subtitle" = "Адаптер отсутствует или отключён в настройках BIOS";
+
+/* Support Thermal */
+"segment.title.thermal" = "Датчики";
+"segment.tooltip.thermal" = "Показать датчики температур";
+"thermal.cpu_e" = "Процессор (CPU):";
+"thermal.gpu" = "Видеокарта (GPU):";
+"thermal.ssd" = "Накопитель APPLE SSD:";
+"thermal.ram" = "Оперативная память:";
+"thermal.wifi" = "Беспроводной модуль Wi-Fi:";
+"thermal.airflow" = "Поток воздуха (Корпус):";
+"thermal.history_title" = "История изменения температур:";
+"thermal.history_loading" = "Сбор данных для построения графиков истории...";
+"thermal.power_title" = "МОЩНОСТЬ";
+"thermal.gpu_power" = "Видеокарта";
+"thermal.cpu_power" = "ЦП";
+"thermal.total_power" = "Общая мощность";
+"thermal.unit_watt" = "Вт";
+"thermal.unit_milliwatt" = "мВт";
+"thermal.cooling_title" = "ОХЛАЖДЕНИЕ";
+"thermal.fan_single" = "Вентилятор";
+"thermal.fan_title" = "Вентилятор %d";
+"thermal.fan_settings_tooltip" = "Настройка вентилятора";
+"thermal.fan_control_title" = "Управление охлаждением";
+"thermal.done" = "Готово";
+"thermal.mode_title" = "Режим";
+"thermal.mode_auto" = "Авто";
+"thermal.mode_manual" = "Вручную";
+"thermal.mode_curve" = "Кривая";
+"thermal.auto_description" = "Скорость вентиляторов автоматически регулируется системой macOS.";
+"thermal.constant_speed" = "Фиксированная скорость:";
+"thermal.chart_temp" = "Температура";
+"thermal.chart_speed" = "Скорость";
+"thermal.reset_auto" = "Сбросить в Авто";
+
+
+/* Support tab – link titles */
+"support.macos_user_guide" = "Руководство пользователя macOS";
+"support.whats_new" = "Что нового в macOS";
+"support.apple_support" = "Поддержка Apple";
+//"support.hackintosh_guide" = "Руководство по Хакинтошу";
+"support.mac_basics" = "Основы Mac";
+"support.mac_user_guide" = "Руководства спецификации Mac";
+"support.credits" = "™ and © 1983-2026 Anchor Apple & Opus";
+
+/* Language Menu */
+"Language menu" = "Язык";
+"Select Language menu item" = "Выбрать язык…";
+"Language selector title" = "Язык";
+"Cancel" = "Отмена";
+"OK" = "OK";
+
+/* Main menu - App menu */
+"About This Mac" = "Об этом Mac";
+"menu.app.title" = "About This Mac";
+"menu.app.about" = "About This Mac";
+"menu.app.services" = "Службы";
+"menu.app.hide" = "Скрыть About This Mac";
+"menu.app.hide_others" = "Скрыть всё";
+"menu.app.show_all" = "Показать всё";
+"menu.app.quit" = "Выйти из About This Mac";
+
+/* Main menu - Window menu */
+"menu.window.title" = "Окно";
+"menu.window.minimize" = "Свернуть";
+"menu.window.close" = "Закрыть";
+"menu.window.zoom" = "Масштаб";
+"menu.window.overview" = "Обзор";
+"menu.window.displays" = "Дисплей";
+"menu.window.storage" = "Накопители";
+"menu.window.audio" = "Аудиоустройства";
+"menu.window.network" = "Сеть";
+"menu.window.thermal" = "Датчики";
+"menu.window.support" = "Поддержка";
+"menu.window.bring_all_to_front" = "Вывести все на передний план";
+
+/* Toolbar */
+"toolbar.toggle_sidebar" = "Переключить боковую панель";
+
+/* About window */
+"about.version" = "Версия %@ (сборка %@)";

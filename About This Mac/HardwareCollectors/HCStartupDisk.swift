@@ -10,7 +10,8 @@ import IOKit
 import DiskArbitration
 
 struct DriveItem: Identifiable, Hashable, Sendable {
-    let id: UUID
+    // Stable identity (mount point) so reloads don't replace the card view
+    let id: String
     let name: String
     let mountPoint: String
     let size: String
@@ -35,7 +36,7 @@ struct DriveItem: Identifiable, Hashable, Sendable {
     }
     
     init(
-        id: UUID = UUID(),
+        id: String? = nil,
         name: String,
         mountPoint: String,
         size: String,
@@ -48,7 +49,7 @@ struct DriveItem: Identifiable, Hashable, Sendable {
         osVersion: String? = nil,
         connectionProtocol: String = "Internal"
     ) {
-        self.id = id
+        self.id = id ?? mountPoint
         self.name = name
         self.mountPoint = mountPoint
         self.size = size
@@ -166,7 +167,10 @@ final class HCDriveManager: ObservableObject, @unchecked Sendable {
             }
             
             await MainActor.run {
-                self.drives = sortedDrives
+                // Only publish real changes, so the view isn't rebuilt mid-transition
+                if self.drives != sortedDrives {
+                    self.drives = sortedDrives
+                }
             }
         }
     }

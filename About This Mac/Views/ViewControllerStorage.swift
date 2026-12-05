@@ -174,7 +174,7 @@ struct StorageView: View {
                    
                    Text("\(drive.size) (\(drive.available) \(NSLocalizedString("storage.available", comment: "")))")
                        .font(.system(size: 12))
-                       .foregroundColor(.secondary)
+                       .foregroundColor(.primary.opacity(0.85))
                        .lineLimit(1)
                }
                

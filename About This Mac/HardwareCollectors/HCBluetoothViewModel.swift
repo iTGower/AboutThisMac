@@ -46,7 +46,7 @@ final class BluetoothViewModel: ObservableObject {
     private var refreshTask: Task<Void, Never>?
     
     init() {
-        // Вызов refresh() перенесён в .onAppear во View
+        // The call to refresh() has been moved to .onAppear in the View
     }
     
     func refresh() {

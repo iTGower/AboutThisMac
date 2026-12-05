@@ -284,7 +284,7 @@ struct ThermalView: View {
                             }
                         }
                         
-                        // Легенда графика только для активных линий
+                        // Chart legend for active lines only
                         HStack(spacing: 12) {
                             if hasCpuHistory {
                                 HStack(spacing: 5) {

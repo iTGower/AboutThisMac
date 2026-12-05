@@ -37,63 +37,81 @@ struct BluetoothDeviceItem: Identifiable {
 @MainActor
 final class BluetoothViewModel: ObservableObject {
     @Published var isPoweredOn: Bool = false
+    @Published var hasHardware: Bool = true
+    @Published var isLoading: Bool = false
     @Published var controllerAddress: String = "—"
     @Published var controllerInfo = BluetoothControllerInfo()
     @Published var devices: [BluetoothDeviceItem] = []
     
+    private var refreshTask: Task<Void, Never>?
+    
     init() {
-        refresh()
+        // Вызов refresh() перенесён в .onAppear во View
     }
     
     func refresh() {
-        var ioBtPowered = false
-        var ioBtAddress = "—"
+        refreshTask?.cancel()
+        isLoading = true
         
-        if let controller = IOBluetoothHostController.default() {
-            ioBtPowered = (controller.powerState == kBluetoothHCIPowerStateON)
-            let rawAddr = controller.addressAsString()?.uppercased() ?? ""
-            if !rawAddr.isEmpty && rawAddr != "00:00:00:00:00:00" && rawAddr != "00-00-00-00-00-00" {
-                ioBtAddress = rawAddr
-            }
-        }
-        
-        self.isPoweredOn = ioBtPowered
-        self.controllerAddress = ioBtPowered ? ioBtAddress : "—"
-        
-        var initialDevices: [BluetoothDeviceItem] = []
-        if let paired = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] {
-            initialDevices = paired.map { device in
-                let connected = device.isConnected()
-                let address = (device.addressString ?? "—").uppercased()
-                let name = (device.name?.isEmpty == false) ? device.name! : address
-                let rawBattery = device.value(forKey: "batteryPercentSingle") as? Int
-                let battery = (rawBattery != nil && rawBattery! > 0) ? rawBattery : nil
-                let rawRSSI = Int(device.rawRSSI())
-                let rssiValue: Int? = (connected && rawRSSI != 127 && rawRSSI != 0) ? rawRSSI : nil
-                
-                let (icon, typeLabel) = Self.classifyByNameAndType(name: name, major: device.deviceClassMajor, minor: device.deviceClassMinor, minorTypeString: nil)
-                
-                return BluetoothDeviceItem(
-                    id: address,
-                    name: name,
-                    address: address,
-                    isConnected: connected,
-                    systemIconName: icon,
-                    deviceType: typeLabel,
-                    batteryLevel: battery,
-                    rssi: rssiValue
-                )
-            }
-        }
-        self.devices = Self.sortDevices(initialDevices)
-        
-        Task.detached(priority: .userInitiated) {
+        refreshTask = Task.detached(priority: .userInitiated) {
+            let usbInfo = Self.detectUSBBluetoothPort(activeVendorProductIDs: nil)
             let parsed = Self.fetchSystemProfilerBluetoothInfo()
-            var updatedDevices = parsed.devices
             
-            let currentDevices = await MainActor.run { self.devices }
-            if !currentDevices.isEmpty {
-                updatedDevices = currentDevices
+            let hardwareDetected = (usbInfo != nil)
+            || (parsed.isPoweredOn != nil)
+            || (parsed.controllerAddress != nil)
+            || (parsed.controllerInfo.chipset != nil)
+            || (parsed.controllerInfo.vendorProductIDs != nil)
+            
+            var ioBtPowered = false
+            var ioBtAddress = "—"
+            var initialDevices: [BluetoothDeviceItem] = []
+            
+            if hardwareDetected {
+                if let controller = IOBluetoothHostController.default() {
+                    ioBtPowered = (controller.powerState == kBluetoothHCIPowerStateON)
+                    let rawAddr = controller.addressAsString()?.uppercased() ?? ""
+                    if !rawAddr.isEmpty && rawAddr != "00:00:00:00:00:00" && rawAddr != "00-00-00-00-00-00" {
+                        ioBtAddress = rawAddr
+                    }
+                }
+                
+                if let paired = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] {
+                    initialDevices = paired.map { device in
+                        let connected = device.isConnected()
+                        let address = (device.addressString ?? "—").uppercased()
+                        let name = (device.name?.isEmpty == false) ? device.name! : address
+                        let rawBattery = device.value(forKey: "batteryPercentSingle") as? Int
+                        let battery = (rawBattery != nil && rawBattery! > 0) ? rawBattery : nil
+                        let rawRSSI = Int(device.rawRSSI())
+                        let rssiValue: Int? = (connected && rawRSSI != 127 && rawRSSI != 0) ? rawRSSI : nil
+                        
+                        let (icon, typeLabel) = Self.classifyByNameAndType(
+                            name: name,
+                            major: device.deviceClassMajor,
+                            minor: device.deviceClassMinor,
+                            minorTypeString: nil
+                        )
+                        
+                        return BluetoothDeviceItem(
+                            id: address,
+                            name: name,
+                            address: address,
+                            isConnected: connected,
+                            systemIconName: icon,
+                            deviceType: typeLabel,
+                            batteryLevel: battery,
+                            rssi: rssiValue
+                        )
+                    }
+                }
+            }
+            
+            if Task.isCancelled { return }
+            
+            var updatedDevices = parsed.devices
+            if !initialDevices.isEmpty {
+                updatedDevices = initialDevices
                 for index in updatedDevices.indices {
                     let addr = updatedDevices[index].address.replacingOccurrences(of: "-", with: ":")
                     if let spDevice = parsed.devices.first(where: { $0.address.replacingOccurrences(of: "-", with: ":") == addr }) {
@@ -107,6 +125,7 @@ final class BluetoothViewModel: ObservableObject {
             }
             
             for index in updatedDevices.indices where updatedDevices[index].isConnected && updatedDevices[index].batteryLevel == nil {
+                if Task.isCancelled { return }
                 let dev = updatedDevices[index]
                 if let ioregBattery = Self.fetchBatteryFallback(address: dev.address, name: dev.name) {
                     updatedDevices[index].batteryLevel = ioregBattery
@@ -114,29 +133,29 @@ final class BluetoothViewModel: ObservableObject {
             }
             
             let finalSortedDevices = Self.sortDevices(updatedDevices)
+            let finalPowered = hardwareDetected ? (parsed.isPoweredOn ?? ioBtPowered) : false
+            
+            let finalAddress: String
+            if finalPowered {
+                if let spAddr = parsed.controllerAddress, !spAddr.isEmpty, spAddr != "00:00:00:00:00:00" {
+                    finalAddress = spAddr
+                } else {
+                    finalAddress = ioBtAddress
+                }
+            } else {
+                finalAddress = "—"
+            }
             
             await MainActor.run {
+                self.hasHardware = hardwareDetected
                 self.controllerInfo = parsed.controllerInfo
-                
-                if let spPowered = parsed.isPoweredOn {
-                    self.isPoweredOn = spPowered
-                }
-                
-                if self.isPoweredOn {
-                    if let spAddr = parsed.controllerAddress, !spAddr.isEmpty, spAddr != "00:00:00:00:00:00" {
-                        self.controllerAddress = spAddr
-                    }
-                } else {
-                    self.controllerAddress = "—"
-                }
-                
-                if !finalSortedDevices.isEmpty {
-                    self.devices = finalSortedDevices
-                }
+                self.isPoweredOn = finalPowered
+                self.controllerAddress = finalAddress
+                self.devices = finalSortedDevices
+                self.isLoading = false
             }
         }
     }
-    
     nonisolated private static func sortDevices(_ list: [BluetoothDeviceItem]) -> [BluetoothDeviceItem] {
         list.sorted {
             if $0.isConnected != $1.isConnected {
@@ -145,6 +164,7 @@ final class BluetoothViewModel: ObservableObject {
             return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
         }
     }
+    
     private struct ParsedBluetoothResult {
         var isPoweredOn: Bool?
         var controllerAddress: String?
@@ -436,18 +456,33 @@ final class BluetoothViewModel: ObservableObject {
         return lmp
     }
     
-    nonisolated private static func run(_ command: String) -> String {
+    nonisolated private static func run(_ command: String, timeout: TimeInterval = 3.0) -> String {
         let task = Process()
         let pipe = Pipe()
         task.standardOutput = pipe
         task.standardError = pipe
         task.arguments = ["-c", command]
         task.launchPath = "/bin/zsh"
-        try? task.run()
+        
+        do {
+            try task.run()
+        } catch {
+            return ""
+        }
+        
+        let deadline = Date().addingTimeInterval(timeout)
+        while task.isRunning && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        
+        if task.isRunning {
+            task.terminate()
+            return ""
+        }
+        
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         return String(data: data, encoding: .utf8) ?? ""
     }
-    
     nonisolated private static func classifyByNameAndType(name: String, major: BluetoothDeviceClassMajor, minor: BluetoothDeviceClassMinor, minorTypeString: String?) -> (String, String) {
         let lowerName = name.lowercased()
         let lowerMinorType = (minorTypeString ?? "").lowercased()
@@ -506,4 +541,3 @@ final class BluetoothViewModel: ObservableObject {
         return ("wave.3.right", NSLocalizedString("bluetooth.type.device", value: "Bluetooth-устройство", comment: ""))
     }
 }
-

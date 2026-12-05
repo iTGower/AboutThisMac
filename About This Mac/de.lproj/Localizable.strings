@@ -91,6 +91,7 @@ Anchor Apple & Opus";
 "audio.device.mac_mini_speakers" = "Mac mini-Lautsprecher";
 "audio.device.builtin_speakers" = "Interne Lautsprecher";
 "audio.device.builtin_mic" = "Internes Mikrofon";
+
 /* Support Network */
 "segment.title.network" = "Netzwerk";
 "segment.tooltip.network" = "Informationen zu Netzwerkschnittstellen";
@@ -156,6 +157,10 @@ Anchor Apple & Opus";
 "bluetooth.usb_port" = "USB-Anschluss";
 "bluetooth.usb_internal" = "Intern";
 "bluetooth.usb_external" = "Extern";
+"bluetooth.not_found" = "No encontrado";
+"bluetooth.no_hardware_title" = "Módulo Bluetooth no encontrado";
+"bluetooth.no_hardware_subtitle" = "El adaptador falta o está desactivado en la configuración del BIOS";
+
 
 /* Support Thermal */
 "segment.title.thermal" = "Sensoren";

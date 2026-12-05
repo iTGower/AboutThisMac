@@ -14,7 +14,7 @@ struct BluetoothControllerInfo {
     var chipset: String? = nil
     var transport: String? = nil
     var usbPortPath: String? = nil
-    var usbConnectorType: Int? = nil // 255 = Internal, 0 = Type-A, 3 = USB 3 и т.д.
+    var usbConnectorType: Int? = nil // 255 = Internal, 0 = Type-A, 3 = USB 3, etc.
     var bluetoothVersion: String? = nil
     var firmwareVersion: String? = nil
     var vendorProductIDs: String? = nil
@@ -49,6 +49,10 @@ final class BluetoothViewModel: ObservableObject {
         // The call to refresh() has been moved to .onAppear in the View
     }
     
+    /// Collects Bluetooth data off the main thread from three sources and merges them:
+    /// - IOBluetooth: power state, controller address and the live list of paired devices.
+    /// - system_profiler: chipset, firmware, version and per-device details (firmware, IDs, battery).
+    /// - IORegistry USB tree: the port of a USB Bluetooth adapter (common on Hackintosh).
     func refresh() {
         refreshTask?.cancel()
         isLoading = true
@@ -57,6 +61,7 @@ final class BluetoothViewModel: ObservableObject {
             let usbInfo = Self.detectUSBBluetoothPort(activeVendorProductIDs: nil)
             let parsed = Self.fetchSystemProfilerBluetoothInfo()
             
+            // Any source reporting a controller counts as "hardware present".
             let hardwareDetected = (usbInfo != nil)
             || (parsed.isPoweredOn != nil)
             || (parsed.controllerAddress != nil)
@@ -81,9 +86,11 @@ final class BluetoothViewModel: ObservableObject {
                         let connected = device.isConnected()
                         let address = (device.addressString ?? "—").uppercased()
                         let name = (device.name?.isEmpty == false) ? device.name! : address
+                        // Private KVC key; only some devices (e.g. Apple accessories) report it.
                         let rawBattery = device.value(forKey: "batteryPercentSingle") as? Int
                         let battery = (rawBattery != nil && rawBattery! > 0) ? rawBattery : nil
                         let rawRSSI = Int(device.rawRSSI())
+                        // 127 (and 0) mean "RSSI not available" in IOBluetooth.
                         let rssiValue: Int? = (connected && rawRSSI != 127 && rawRSSI != 0) ? rawRSSI : nil
                         
                         let (icon, typeLabel) = Self.classifyByNameAndType(
@@ -109,6 +116,8 @@ final class BluetoothViewModel: ObservableObject {
             
             if Task.isCancelled { return }
             
+            // Prefer the IOBluetooth list (accurate connection state) and enrich each
+            // device with the system_profiler details, matched by MAC address.
             var updatedDevices = parsed.devices
             if !initialDevices.isEmpty {
                 updatedDevices = initialDevices
@@ -189,6 +198,7 @@ final class BluetoothViewModel: ObservableObject {
                 
                 if let stateStr = props["controller_state"] as? String {
                     let sLower = stateStr.lowercased()
+                    // Usually "attrib_on"/"attrib_off"; "вкл"/"выкл" (Russian On/Off) cover a localized value.
                     if sLower.contains("on") || sLower.contains("вкл") {
                         isPoweredOn = true
                     } else if sLower.contains("off") || sLower.contains("выкл") {
@@ -293,6 +303,10 @@ final class BluetoothViewModel: ObservableObject {
             devices: parsedDevices
         )
     }
+    /// Battery level for a connected device that did not report one. Tries, in order:
+    /// `pmset -g accps`, a "BatteryPercent" property anywhere in the IORegistry, and the
+    /// Bluetooth preferences plist. Devices are matched by name or by MAC address
+    /// (written with either ":" or "-").
     nonisolated private static func fetchBatteryFallback(address: String, name: String) -> Int? {
         let cleanAddr = address.lowercased().replacingOccurrences(of: ":", with: "-")
         let cleanAddrColon = address.lowercased().replacingOccurrences(of: "-", with: ":")
@@ -353,6 +367,11 @@ final class BluetoothViewModel: ObservableObject {
         return nil
     }
     
+    /// Looks for a Bluetooth controller among USB devices (internal modules are often USB too).
+    /// A device counts if it has USB class 0xE0 (wireless controller), "bluetooth" in its name,
+    /// a known Apple Bluetooth product ID, or a vendor ID of a common Bluetooth chip maker
+    /// (Intel, Broadcom, CSR, ASUS, Foxconn, AzureWave, Lite-On, Realtek...).
+    /// If several match, the one whose IDs match the active controller is preferred.
     nonisolated private static func detectUSBBluetoothPort(activeVendorProductIDs: String? = nil) -> (name: String, ids: String, portPath: String?, connectorType: Int?)? {
         guard let matching = IOServiceMatching("IOUSBHostDevice") else { return nil }
         var iterator: io_iterator_t = 0
@@ -397,6 +416,9 @@ final class BluetoothViewModel: ObservableObject {
         return nil
     }
     
+    /// Walks up the IORegistry (at most 8 levels) from a USB device to find the port it is
+    /// plugged into (HSxx = USB 2, SSxx = USB 3, PRTx) and its host controller (XHC/EHC/AS43),
+    /// returning e.g. "XHC1: HS07". The port's "UsbConnector" value is the ACPI connector type.
     nonisolated private static func extractUSBPortPath(for device: io_registry_entry_t) -> (path: String, connectorType: Int?)? {
         var currentEntry = device
         IOObjectRetain(currentEntry)
@@ -444,6 +466,8 @@ final class BluetoothViewModel: ObservableObject {
         return nil
     }
     
+    /// Converts the controller's LMP version number to the Bluetooth spec version
+    /// (LMP 6 = 4.0 ... 12 = 5.3). Higher versions are checked first.
     nonisolated private static func mapLMPToBluetoothVersion(_ lmp: String) -> String {
         let lower = lmp.lowercased()
         if lower.contains("0xc") || lower.contains("12") { return "5.3 (" + lmp + ")" }
@@ -456,6 +480,8 @@ final class BluetoothViewModel: ObservableObject {
         return lmp
     }
     
+    /// Local shell runner with a timeout: system_profiler/defaults can hang when the
+    /// Bluetooth stack is busy, and this must never block the refresh indefinitely.
     nonisolated private static func run(_ command: String, timeout: TimeInterval = 3.0) -> String {
         let task = Process()
         let pipe = Pipe()
@@ -483,26 +509,29 @@ final class BluetoothViewModel: ObservableObject {
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         return String(data: data, encoding: .utf8) ?? ""
     }
+    /// Returns an SF Symbol name and a localized type label for a device. Checks the name
+    /// first (most reliable for Apple devices), then system_profiler's minor type, then the
+    /// Bluetooth Class of Device. For peripherals, minor bit 0x10 = keyboard, 0x20 = pointing device.
     nonisolated private static func classifyByNameAndType(name: String, major: BluetoothDeviceClassMajor, minor: BluetoothDeviceClassMinor, minorTypeString: String?) -> (String, String) {
         let lowerName = name.lowercased()
         let lowerMinorType = (minorTypeString ?? "").lowercased()
         if lowerName.contains("iphone") {
-            return ("iphone", NSLocalizedString("bluetooth.type.phone", value: "Телефон", comment: ""))
+            return ("iphone", NSLocalizedString("bluetooth.type.phone", value: "Phone", comment: ""))
         }
         if lowerName.contains("ipad") {
             return ("ipad", "iPad")
         }
         if lowerName.contains("mac mini") {
-            return ("macmini", NSLocalizedString("bluetooth.type.computer", value: "Компьютер", comment: ""))
+            return ("macmini", NSLocalizedString("bluetooth.type.computer", value: "Computer", comment: ""))
         }
         if lowerName.contains("imac") {
-            return ("desktopcomputer", NSLocalizedString("bluetooth.type.computer", value: "Компьютер", comment: ""))
+            return ("desktopcomputer", NSLocalizedString("bluetooth.type.computer", value: "Computer", comment: ""))
         }
         if lowerName.contains("macbook") {
-            return ("laptopcomputer", NSLocalizedString("bluetooth.type.computer", value: "Компьютер", comment: ""))
+            return ("laptopcomputer", NSLocalizedString("bluetooth.type.computer", value: "Computer", comment: ""))
         }
         if lowerName.contains("mac studio") {
-            return ("macstudio", NSLocalizedString("bluetooth.type.computer", value: "Компьютер", comment: ""))
+            return ("macstudio", NSLocalizedString("bluetooth.type.computer", value: "Computer", comment: ""))
         }
         if lowerName.contains("airpods") {
             return ("airpodspro", "AirPods")
@@ -512,32 +541,32 @@ final class BluetoothViewModel: ObservableObject {
         }
         if lowerMinorType == "headset" || lowerMinorType == "headphones" || major == kBluetoothDeviceClassMajorAudio {
             if lowerMinorType == "speaker" || lowerName.contains("edifier") || lowerName.contains("speaker") || minor == kBluetoothDeviceClassMinorAudioLoudspeaker {
-                return ("hifispeaker", NSLocalizedString("bluetooth.type.speaker", value: "Аудиосистема", comment: ""))
+                return ("hifispeaker", NSLocalizedString("bluetooth.type.speaker", value: "Speaker", comment: ""))
             } else {
-                return ("headphones", NSLocalizedString("bluetooth.type.headphones", value: "Наушники / Гарнитура", comment: ""))
+                return ("headphones", NSLocalizedString("bluetooth.type.headphones", value: "Headphones / Headset", comment: ""))
             }
         }
         if lowerMinorType == "speaker" {
-            return ("hifispeaker", NSLocalizedString("bluetooth.type.speaker", value: "Аудиосистема", comment: ""))
+            return ("hifispeaker", NSLocalizedString("bluetooth.type.speaker", value: "Speaker", comment: ""))
         }
         if lowerMinorType == "mouse" || lowerName.contains("mouse") || (major == kBluetoothDeviceClassMajorPeripheral && (minor & 0x20) != 0) {
-            return ("magicmouse", NSLocalizedString("bluetooth.type.mouse", value: "Мышь", comment: ""))
+            return ("magicmouse", NSLocalizedString("bluetooth.type.mouse", value: "Mouse", comment: ""))
         }
         if lowerMinorType == "trackpad" || lowerName.contains("trackpad") {
-            return ("rectangle.and.hand.point.up.left", NSLocalizedString("bluetooth.type.trackpad", value: "Трекпад", comment: ""))
+            return ("rectangle.and.hand.point.up.left", NSLocalizedString("bluetooth.type.trackpad", value: "Trackpad", comment: ""))
         }
         if lowerMinorType == "keyboard" || lowerName.contains("keyboard") || (major == kBluetoothDeviceClassMajorPeripheral && (minor & 0x10) != 0) {
-            return ("keyboard", NSLocalizedString("bluetooth.type.keyboard", value: "Клавиатура", comment: ""))
+            return ("keyboard", NSLocalizedString("bluetooth.type.keyboard", value: "Keyboard", comment: ""))
         }
         if major == kBluetoothDeviceClassMajorPeripheral {
-            return ("gamecontroller", NSLocalizedString("bluetooth.type.peripheral", value: "Периферия", comment: ""))
+            return ("gamecontroller", NSLocalizedString("bluetooth.type.peripheral", value: "Peripheral", comment: ""))
         }
         if major == kBluetoothDeviceClassMajorPhone {
-            return ("iphone", NSLocalizedString("bluetooth.type.phone", value: "Телефон", comment: ""))
+            return ("iphone", NSLocalizedString("bluetooth.type.phone", value: "Phone", comment: ""))
         }
         if major == kBluetoothDeviceClassMajorComputer {
-            return ("laptopcomputer", NSLocalizedString("bluetooth.type.computer", value: "Компьютер", comment: ""))
+            return ("laptopcomputer", NSLocalizedString("bluetooth.type.computer", value: "Computer", comment: ""))
         }
-        return ("wave.3.right", NSLocalizedString("bluetooth.type.device", value: "Bluetooth-устройство", comment: ""))
+        return ("wave.3.right", NSLocalizedString("bluetooth.type.device", value: "Bluetooth Device", comment: ""))
     }
 }

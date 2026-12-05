@@ -9,6 +9,8 @@ import Foundation
 import CoreAudio
 import AVFoundation
 
+/// Thread-safe storage shared between the real-time CoreAudio IO callback (which runs on
+/// its own audio thread) and the main thread that draws the input level meter.
 final class AtomicLevelContainer: @unchecked Sendable {
     private let lock = NSLock()
     private var _value: Float = 0.0
@@ -37,6 +39,7 @@ final class AtomicLevelContainer: @unchecked Sendable {
         }
     }
     
+    /// Returns false at most every ~33 ms (≈30 fps), so the UI is not flooded with updates.
     func shouldThrottle() -> Bool {
         lock.lock(); defer { lock.unlock() }
         let currentTime = CFAbsoluteTimeGetCurrent()
@@ -50,6 +53,10 @@ final class AtomicLevelContainer: @unchecked Sendable {
 
 // MARK: - Global Audio Callback (C-API)
 
+/// CoreAudio IO proc for the selected input device. Computes the peak level of the incoming
+/// buffer (first 512 samples per channel). Samples are read as Float32 and, if that yields
+/// nothing, as Int32. Runs on the real-time audio thread: no allocations or locks besides
+/// the tiny AtomicLevelContainer.
 private func audioDeviceIOCallback(
     inDevice: AudioObjectID,
     inNow: UnsafePointer<AudioTimeStamp>,
@@ -133,11 +140,15 @@ struct AudioDevice: Identifiable, Hashable {
 
 // MARK: - Audio Device Manager
 
+/// Lists the CoreAudio input/output devices, keeps the selection and volume in sync with
+/// macOS (changes go both ways) and drives the microphone level meter of the Input tab.
 @MainActor
 class AudioDeviceManager: ObservableObject {
     @Published var outputDevices: [AudioDevice] = []
     @Published var inputDevices: [AudioDevice] = []
     
+    // Set while copying values *from* macOS, so the didSet observers below don't write
+    // them straight back to the system.
     private var isUpdatingFromSystem = false
     
     @Published var inputLevel: Float = 0.0
@@ -274,13 +285,14 @@ class AudioDeviceManager: ObservableObject {
         }
     }
     
-    /// Extracted into a separate method so that the UI update timer can be triggered both when the device changes and when the "Login" button is pressed.
+    /// Extracted into a separate method so that the UI update timer can be triggered both when the device changes and when the "Input" tab is selected.
     private func startUIUpdateTask() {
         captureTask?.cancel()
         
         captureTask = Task { @MainActor in
             while !Task.isCancelled {
                 let rawValue = self.sharedLevelContainer.value
+                // Peak meter behaviour: rise instantly, fall smoothly (exponential decay).
                 if rawValue >= self.inputLevel {
                     self.inputLevel = rawValue
                 } else {
@@ -325,7 +337,8 @@ class AudioDeviceManager: ObservableObject {
         }
     }
     
-    /// Triggering an action in SwiftUI when navigating to the "Log Out" tab
+    /// Called from SwiftUI when leaving the "Input" tab (e.g. switching to the "Output" tab):
+    /// stops the microphone level meter.
     func deactivateInputTab() {
         guard isInputTabActive else { return }
         isInputTabActive = false
@@ -451,6 +464,7 @@ class AudioDeviceManager: ObservableObject {
         var status = AudioObjectGetPropertyData(deviceID, &propertyAddress, 0, nil, &dataSize, &volume)
         if status == noErr { return volume }
         
+        // Devices without a master volume control: use channel 1 instead.
         propertyAddress.mElement = 1
         status = AudioObjectGetPropertyData(deviceID, &propertyAddress, 0, nil, &dataSize, &volume)
         if status == noErr { return volume }
@@ -474,6 +488,7 @@ class AudioDeviceManager: ObservableObject {
         if status == noErr && isWritable.boolValue {
             _ = AudioObjectSetPropertyData(deviceID, &propertyAddress, 0, nil, dataSize, &volume)
         } else {
+            // No settable master volume: set the left and right channels (1 and 2) instead.
             propertyAddress.mElement = 1
             _ = AudioObjectSetPropertyData(deviceID, &propertyAddress, 0, nil, dataSize, &volume)
             propertyAddress.mElement = 2

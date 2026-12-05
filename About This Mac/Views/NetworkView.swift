@@ -101,14 +101,14 @@ struct NetworkView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     if let controller = item.controller, !controller.isEmpty {
                         infoRow(
-                            label: NSLocalizedString("network.controller", value: "Контроллер:", comment: ""),
+                            label: NSLocalizedString("network.controller", value: "Controller:", comment: ""),
                             value: controller
                         )
                     }
                     
                     if let driver = item.driver, !driver.isEmpty {
                         HStack(spacing: 8) {
-                            Text(NSLocalizedString("network.driver", value: "Драйвер:", comment: ""))
+                            Text(NSLocalizedString("network.driver", value: "Driver:", comment: ""))
                                 .font(.system(size: 11))
                                 .foregroundColor(.primary.opacity(0.5))
                                 .lineLimit(1)
@@ -137,33 +137,33 @@ struct NetworkView: View {
                     
                     if item.linkSpeed != "—" {
                         infoRow(
-                            label: NSLocalizedString("network.link_speed", value: "Скорость соединения:", comment: ""),
+                            label: NSLocalizedString("network.link_speed", value: "Link Speed:", comment: ""),
                             value: item.linkSpeed
                         )
                     }
                     
                     infoRow(
-                        label: NSLocalizedString("network.ip_address", value: "IP-адрес:", comment: ""),
+                        label: NSLocalizedString("network.ip_address", value: "IP Address:", comment: ""),
                         value: item.ipAddress
                     )
                     
                     if item.subnetMask != "—" {
                         infoRow(
-                            label: NSLocalizedString("network.subnet_mask", value: "Маска подсети:", comment: ""),
+                            label: NSLocalizedString("network.subnet_mask", value: "Subnet Mask:", comment: ""),
                             value: item.subnetMask
                         )
                     }
                     
                     if item.routerAddress != "—" {
                         infoRow(
-                            label: NSLocalizedString("network.router", value: "Маршрутизатор:", comment: ""),
+                            label: NSLocalizedString("network.router", value: "Router:", comment: ""),
                             value: item.routerAddress
                         )
                     }
                     
                     if item.dnsServers != "—" && !item.dnsServers.isEmpty {
                         HStack(alignment: .top, spacing: 8) {
-                            Text(NSLocalizedString("network.dns", value: "DNS-серверы:", comment: ""))
+                            Text(NSLocalizedString("network.dns", value: "DNS Servers:", comment: ""))
                                 .font(.system(size: 11))
                                 .foregroundColor(.primary.opacity(0.5))
                                 .lineLimit(1)
@@ -179,7 +179,7 @@ struct NetworkView: View {
                     
                     if item.ipv6Address != "—" {
                         HiddenValueRow(
-                            label: NSLocalizedString("network.ipv6_address", value: "Адрес IPv6:", comment: ""),
+                            label: NSLocalizedString("network.ipv6_address", value: "IPv6 Address:", comment: ""),
                             value: item.ipv6Address,
                             labelWidth: 140
                         )
@@ -187,7 +187,7 @@ struct NetworkView: View {
                     
                     if item.macAddress != "—" {
                         HiddenValueRow(
-                            label: NSLocalizedString("network.mac_address", value: "MAC-адрес:", comment: ""),
+                            label: NSLocalizedString("network.mac_address", value: "MAC Address:", comment: ""),
                             value: item.macAddress,
                             labelWidth: 140
                         )
@@ -195,32 +195,32 @@ struct NetworkView: View {
                     
                     if let ssid = item.wifiSSID, !ssid.isEmpty {
                         infoRow(
-                            label: NSLocalizedString("network.wifi_ssid", value: "Сеть Wi-Fi:", comment: ""),
+                            label: NSLocalizedString("network.wifi_ssid", value: "Wi-Fi Network:", comment: ""),
                             value: ssid
                         )
                     }
                     if let phyMode = item.wifiPhyMode, !phyMode.isEmpty {
                         infoRow(
-                            label: NSLocalizedString("network.wifi_phymode", value: "Режим PHY:", comment: ""),
+                            label: NSLocalizedString("network.wifi_phymode", value: "PHY Mode:", comment: ""),
                             value: phyMode
                         )
                     }
                     if let channel = item.wifiChannel, !channel.isEmpty {
                         let channelText = (item.wifiCountryCode != nil) ? "\(channel) (\(item.wifiCountryCode!))" : channel
                         infoRow(
-                            label: NSLocalizedString("network.wifi_channel", value: "Канал:", comment: ""),
+                            label: NSLocalizedString("network.wifi_channel", value: "Wi-Fi Channel:", comment: ""),
                             value: channelText
                         )
                     }
                     if let signalNoise = item.wifiSignalNoise, !signalNoise.isEmpty {
                         infoRow(
-                            label: NSLocalizedString("network.wifi_signal", value: "Сигнал / Шум:", comment: ""),
+                            label: NSLocalizedString("network.wifi_signal", value: "Signal / Noise:", comment: ""),
                             value: signalNoise
                         )
                     }
                     if let txRate = item.wifiTxRate, !txRate.isEmpty {
                         infoRow(
-                            label: NSLocalizedString("network.wifi_txrate", value: "Скорость передачи:", comment: ""),
+                            label: NSLocalizedString("network.wifi_txrate", value: "Tx Rate:", comment: ""),
                             value: txRate
                         )
                     }
@@ -234,8 +234,8 @@ struct NetworkView: View {
                                 .frame(width: 140, alignment: .leading)
                             
                             Text(airDrop
-                                 ? NSLocalizedString("network.airdrop_supported", value: "Поддерживается", comment: "")
-                                 : NSLocalizedString("network.airdrop_unsupported", value: "Не поддерживается", comment: ""))
+                                 ? NSLocalizedString("network.airdrop_supported", value: "Supported", comment: "")
+                                 : NSLocalizedString("network.airdrop_unsupported", value: "Not Supported", comment: ""))
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundColor(airDrop ? .green : .secondary)
                             .padding(.horizontal, 6)
@@ -342,14 +342,14 @@ struct NetworkTrafficCardView: View {
                 Image(systemName: "network")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(.accentColor)
-                Text(NSLocalizedString("network.title", value: "Сеть", comment: ""))
+                Text(NSLocalizedString("network.title", value: "Network", comment: ""))
                     .font(.system(size: 14, weight: .bold))
             }
             HStack(spacing: 6) {
                 Circle()
                     .fill(Color.cyan)
                     .frame(width: 7, height: 7)
-                Text(NSLocalizedString("network.download", value: "Загрузка", comment: ""))
+                Text(NSLocalizedString("network.download", value: "Download", comment: ""))
                     .font(.system(size: 13))
                     .foregroundColor(.secondary)
                 Spacer()
@@ -391,7 +391,7 @@ struct NetworkTrafficCardView: View {
                 Circle()
                     .fill(Color.orange)
                     .frame(width: 7, height: 7)
-                Text(NSLocalizedString("network.upload", value: "Отправка", comment: ""))
+                Text(NSLocalizedString("network.upload", value: "Upload", comment: ""))
                     .font(.system(size: 13))
                     .foregroundColor(.secondary)
                 Spacer()
@@ -415,7 +415,7 @@ struct NetworkTrafficCardView: View {
         formatter.countStyle = .decimal
         formatter.includesUnit = true
         formatter.isAdaptive = true
-        let perSec = NSLocalizedString("network.per_sec", value: "/с", comment: "")
+        let perSec = NSLocalizedString("network.per_sec", value: "/s", comment: "")
         return formatter.string(fromByteCount: Int64(bytesPerSec)) + perSec
     }
 }

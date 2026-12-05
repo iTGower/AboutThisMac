@@ -5,6 +5,8 @@
 
 import Foundation
 
+/// Marketing name of the Mac (e.g. "MacBook Pro (14-inch, 2023)") derived from its
+/// model identifier (hw.model, e.g. "Mac14,9") through the `macModels` table below.
 class HCMacModel {
     nonisolated(unsafe) static let shared = HCMacModel()
     private init() {}
@@ -28,6 +30,8 @@ class HCMacModel {
         return "Unknown"
     }
 
+    /// Lookup order: the `macModels` table; if the identifier is unknown, the cached
+    /// "CPU Names" entry that System Information stores in com.apple.SystemProfiler.plist.
     private func getMacName() -> String {
         let infoString = getModelIdentifier()
         let name = macModels[infoString] ?? "Mac"
@@ -51,6 +55,7 @@ class HCMacModel {
         return run(command).trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty ?? name
     }
 
+    // Model identifier -> marketing name. Add new Macs here when Apple releases them.
     private lazy var macModels: [String: String] = [
         // iMacs
         "iMac4,1": "iMac 17-Inch \"Core Duo\" 1.83",

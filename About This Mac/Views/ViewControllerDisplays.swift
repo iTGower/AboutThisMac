@@ -20,6 +20,9 @@ struct DisplayInfo: Identifiable {
 // MARK: - View Model
 enum DisplaysViewModel {
     
+    /// Builds the Displays tab cards. Names come from system_profiler (HardwareCollector);
+    /// resolution, refresh rate and connection come from CoreGraphics/IOKit. The two lists are
+    /// matched by position, assuming both enumerate the displays in the same order.
     static func buildDisplayList() -> [DisplayInfo] {
         let collector = HardwareCollector.shared
         let count = collector.numberOfDisplays
@@ -65,6 +68,8 @@ enum DisplaysViewModel {
                                             return screenNumber == displayID
                                         })
 
+                                        // Show the "looks like" resolution (points), as System Settings does,
+                                        // not the physical pixels of a Retina/HiDPI mode.
                                         if let screen = matchedScreen {
                                             let scale = screen.backingScaleFactor
                                             systemWidth = Int(Double(mode.pixelWidth) / scale)
@@ -87,7 +92,9 @@ enum DisplaysViewModel {
                     formattedRefreshRate = String(format: "%.0f Hz", systemRefresh)
                 }
 
-                // Automatic connector detection (if IOKit returned Unknown)
+                // Automatic connector detection (if IOKit returned Unknown).
+                // Best-effort guess from the display name and refresh rate (high refresh rates
+                // usually mean DisplayPort); it is not read from the hardware.
                 if rawConnection == "Unknown" {
                     if lowerName.contains("airplay") || lowerName.contains("apple tv") || lowerName.contains("appletv") {
                         rawConnection = "airPlay"
@@ -128,6 +135,8 @@ enum DisplaysViewModel {
             }
         }
         
+        // Sidecar (iPad as a display) is often missing from system_profiler: add it from
+        // NSScreen if it is connected and was not listed above.
         let nsScreens = NSScreen.screens
         for (index, screen) in nsScreens.enumerated() {
             let screenName = screen.localizedName
@@ -175,6 +184,8 @@ enum DisplaysViewModel {
     }
     
     // MARK: - Low-level analysis of the connection type (IOKit)
+    /// Finds the IOFramebuffer whose vendor/product/serial match the display and reads its
+    /// transport type. Returns "builtIn", "hdmi", "displayPort", "airPlay" or "Unknown".
     private static func fetchConnectionType(for displayID: CGDirectDisplayID) -> String {
         if CGDisplayIsBuiltin(displayID) == 1 {
             return "builtIn"
@@ -255,7 +266,7 @@ extension DisplaysViewModel {
     }
 }
     
-    // Auxiliary plugging methods
+    // Auxiliary placeholder methods: currently they return their input unchanged.
 private func trimDisplayName(_ name: String) -> String { return name }
 private func removeParentheses(_ res: String) -> String { return res }
 private func parseConnectorType(_ type: UInt32) -> String { return "Unknown" }

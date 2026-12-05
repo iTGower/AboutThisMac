@@ -1,3 +1,5 @@
+// Renders the background image of the distribution DMG (720x460 pt at 2x).
+// Called from build.sh. Arguments: <output.tiff> <version> [arch] [app path]
 import AppKit
 
 let output = URL(fileURLWithPath: CommandLine.arguments[1])
@@ -43,7 +45,7 @@ func text(_ value: String, x: CGFloat, y: CGFloat, w: CGFloat, size: CGFloat,
     ])
 }
 
-// Отрисовка крупного градиентного текста в точном 2x Retina-масштабе без сжатия
+// Draws large gradient text at exact 2x Retina scale, without downscaling
 func gradientText(_ value: String, x: CGFloat, y: CGFloat, size: CGFloat,
                   weight: NSFont.Weight = .semibold, colors: [NSColor]) {
     let font = NSFont.systemFont(ofSize: size, weight: weight)
@@ -83,7 +85,7 @@ func gradientText(_ value: String, x: CGFloat, y: CGFloat, size: CGFloat,
     renderedImage.draw(in: rect(x, y, w, h), from: .zero, operation: .sourceOver, fraction: 1.0)
 }
 
-// 1. Основной фон: плавный переход от тёмного графита к сбалансированному светло-серо-голубому
+// 1. Main background: smooth transition from dark graphite to a balanced light grey-blue
 let canvas = NSRect(x: 0, y: 0, width: width, height: height)
 if let bgGradient = NSGradient(colorsAndLocations:
     (color(0.15, 0.17, 0.21), 0.00),
@@ -95,7 +97,7 @@ if let bgGradient = NSGradient(colorsAndLocations:
     bgGradient.draw(in: canvas, angle: 0)
 }
 
-// Мягкая светлая вуаль в нижней части
+// Soft light veil in the lower part
 if let bottomFade = NSGradient(colorsAndLocations:
     (color(0.92, 0.94, 0.97, 0.0), 0.0),
     (color(0.90, 0.92, 0.95, 0.88), 0.72),
@@ -104,7 +106,7 @@ if let bottomFade = NSGradient(colorsAndLocations:
     bottomFade.draw(in: rect(0, 290, width, 170), angle: -90)
 }
 
-// 2. Шапка: плавный переход в тон фону
+// 2. Header: smooth blend into the background tone
 let headerRect = rect(0, 0, width, 118)
 if let headerGradient = NSGradient(colorsAndLocations:
     (color(0.11, 0.13, 0.16, 0.96), 0.00),
@@ -115,7 +117,7 @@ if let headerGradient = NSGradient(colorsAndLocations:
     headerGradient.draw(in: headerRect, angle: 0)
 }
 
-// Разделитель шапки
+// Header divider
 if let dividerGradient = NSGradient(colorsAndLocations:
     (color(1, 1, 1, 0.14), 0.0),
     (color(0, 0, 0, 0.10), 1.0)
@@ -123,24 +125,24 @@ if let dividerGradient = NSGradient(colorsAndLocations:
     dividerGradient.draw(in: rect(0, 118, width, 1), angle: 0)
 }
 
-// 3. Увеличенная иконка (66x66), крупный заголовок (30 pt) и подзаголовок
+// 3. Enlarged icon (66x66), large title (30 pt) and subtitle
 let icnsFile = (appPath as NSString).appendingPathComponent("Contents/Resources/AppIcon.icns")
 if let appIcon = NSImage(contentsOfFile: icnsFile) ?? Bundle(path: appPath)?.image(forResource: "AppIcon") {
     appIcon.draw(in: rect(38, 26, 66, 66), from: .zero, operation: .sourceOver, fraction: 1.0)
 }
 
 gradientText("About This Mac", x: 120, y: 28, size: 30, weight: .semibold, colors: [
-    color(0.22, 0.23, 0.25), // Тёмный графит
-    color(0.62, 0.63, 0.65), // Мягкий серый переход
-    color(1.00, 1.00, 1.00)  // Чистый белый
+    color(0.22, 0.23, 0.25), // Dark graphite
+    color(0.62, 0.63, 0.65), // Soft grey transition
+    color(1.00, 1.00, 1.00)  // Pure white
 ])
 gradientText("System Specs, Sensors & Telemetry", x: 121, y: 71, size: 12.5, weight: .regular, colors: [
-    color(0.28, 0.29, 0.31), // Тёмный графит (чуть светлее заголовка для читаемости мелкого шрифта)
-    color(0.66, 0.67, 0.69), // Мягкий серый переход
-    color(1.00, 1.00, 1.00)  // Чистый белый
+    color(0.28, 0.29, 0.31), // Dark graphite (slightly lighter than the title so the small font stays readable)
+    color(0.66, 0.67, 0.69), // Soft grey transition
+    color(1.00, 1.00, 1.00)  // Pure white
 ])
 
-// 4. Индикаторные точки и бейдж версии в правой части шапки
+// 4. Indicator dots and version badge on the right side of the header
 let indicatorColors: [NSColor] = [
     color(0.16, 0.78, 0.32),
     color(0.04, 0.52, 1.00),
@@ -167,7 +169,7 @@ versionBadge.stroke()
 text("v" + version, x: 596, y: 50, w: 84, size: 12, weight: .semibold,
      tint: color(0.16, 0.21, 0.30), alignment: .center, monospaced: true)
 
-// 5 и 6. Осветлённые универсальные карточки (одинаково читаемы и белые, и чёрные подписи Finder)
+// 5 and 6. Lightened neutral cards (both white and black Finder labels stay readable)
 for x: CGFloat in [104, 464] {
     let card = NSBezierPath(roundedRect: rect(x, 152, 152, 156), xRadius: 22, yRadius: 22)
     NSGraphicsContext.saveGraphicsState()
@@ -185,7 +187,7 @@ for x: CGFloat in [104, 464] {
     card.stroke()
 }
 
-// 7. Градиентная стрелка (тёмный графит -> белый)
+// 7. Gradient arrow (dark graphite -> white)
 let arrow = NSBezierPath()
 arrow.move(to: NSPoint(x: 328, y: height - 210))
 arrow.line(to: NSPoint(x: 392, y: height - 210))
@@ -195,13 +197,13 @@ arrow.line(to: NSPoint(x: 380, y: height - 221))
 
 if let ctx = NSGraphicsContext.current?.cgContext,
    let gradient = NSGradient(colors: [
-       color(0.22, 0.23, 0.25), // Тёмный графит
-       color(0.62, 0.63, 0.65), // Мягкий серый переход
-       color(1.00, 1.00, 1.00)  // Чистый белый
+       color(0.22, 0.23, 0.25), // Dark graphite
+       color(0.62, 0.63, 0.65), // Soft grey transition
+       color(1.00, 1.00, 1.00)  // Pure white
    ]) {
     ctx.saveGState()
     
-    // Превращаем линию стрелки в замкнутую фигуру для заливки градиентом
+    // Turn the arrow line into a closed shape so it can be filled with a gradient
     let strokedPath = arrow.cgPath.copy(
         strokingWithWidth: 2.6,
         lineCap: .round,
@@ -211,7 +213,7 @@ if let ctx = NSGraphicsContext.current?.cgContext,
     ctx.addPath(strokedPath)
     ctx.clip()
     
-    // Рисуем градиент строго по длине стрелки (от x: 328 до x: 392)
+    // Draw the gradient exactly along the arrow length (from x: 328 to x: 392)
     gradient.draw(
         from: NSPoint(x: 328, y: height - 210),
         to: NSPoint(x: 392, y: height - 210),
@@ -221,14 +223,14 @@ if let ctx = NSGraphicsContext.current?.cgContext,
     ctx.restoreGState()
 }
 
-// 8. Сетка с радиальным затуханием и ЭКГ-график в стиле Activity Monitor
+// 8. Grid with radial fade and an ECG-style graph in the style of Activity Monitor
 if let ctx = NSGraphicsContext.current?.cgContext {
     ctx.saveGState()
     
-    // Область отрисовки сетки (чуть шире для мягкого затухания)
+    // Grid drawing area (slightly wider for a soft fade)
     let waveRect = rect(266, 226, 188, 88)
     
-    // 1. Фоновая тёмно-серая сетка с радиальной маской затухания
+    // 1. Dark grey background grid with a radial fade mask
     ctx.beginTransparencyLayer(in: waveRect, auxiliaryInfo: nil)
     
     let gridStep: CGFloat = 14.0
@@ -237,7 +239,7 @@ if let ctx = NSGraphicsContext.current?.cgContext {
     let gridPath = NSBezierPath()
     gridPath.lineWidth = 0.85
     
-    // Вертикальные линии сетки
+    // Vertical grid lines
     var gx = waveRect.minX + 6
     while gx < waveRect.maxX {
         gridPath.move(to: NSPoint(x: gx, y: waveRect.minY))
@@ -245,7 +247,7 @@ if let ctx = NSGraphicsContext.current?.cgContext {
         gx += gridStep
     }
     
-    // Горизонтальные линии сетки
+    // Horizontal grid lines
     var gy = waveRect.minY + 6
     while gy < waveRect.maxY {
         gridPath.move(to: NSPoint(x: waveRect.minX, y: gy))
@@ -254,7 +256,7 @@ if let ctx = NSGraphicsContext.current?.cgContext {
     }
     gridPath.stroke()
     
-    // Радиальная маска (вырезает сетку с плавным затуханием от центра к краям)
+    // Radial mask (fades the grid smoothly from the centre to the edges)
     ctx.setBlendMode(.destinationIn)
     let center = NSPoint(x: waveRect.midX, y: waveRect.midY)
     let radius = max(waveRect.width, waveRect.height) * 0.52
@@ -262,9 +264,9 @@ if let ctx = NSGraphicsContext.current?.cgContext {
     if let maskGradient = CGGradient(
         colorsSpace: CGColorSpaceCreateDeviceRGB(),
         colors: [
-            color(0, 0, 0, 1.0).cgColor,  // 100% видимость в центре
-            color(0, 0, 0, 0.75).cgColor, // Плавное ослабление
-            color(0, 0, 0, 0.0).cgColor   // Полное растворение у краёв
+            color(0, 0, 0, 1.0).cgColor,  // 100% visible in the centre
+            color(0, 0, 0, 0.75).cgColor, // Gradual fade
+            color(0, 0, 0, 0.0).cgColor   // Fully transparent at the edges
         ] as CFArray,
         locations: [0.0, 0.55, 1.0]
     ) {
@@ -278,11 +280,11 @@ if let ctx = NSGraphicsContext.current?.cgContext {
     
     ctx.endTransparencyLayer()
     
-    // 2. Плавная кривая пульса (ЭКГ)
-    let baseY = height - 275 // Базовая линия графика
+    // 2. Smooth pulse curve (ECG)
+    let baseY = height - 275 // Graph baseline
     let ecgPath = NSBezierPath()
     
-    // Начало слева и небольшой плавный изгиб перед пиком
+    // Start on the left with a small smooth bump before the peak
     ecgPath.move(to: NSPoint(x: 288, y: baseY))
     ecgPath.curve(
         to: NSPoint(x: 314, y: baseY - 2),
@@ -290,19 +292,19 @@ if let ctx = NSGraphicsContext.current?.cgContext {
         controlPoint2: NSPoint(x: 306, y: baseY - 4)
     )
     
-    // Резкий высокий пик вверх и глубокий провал вниз (QRS-комплекс)
+    // Sharp high peak up and deep dip down (QRS complex)
     ecgPath.line(to: NSPoint(x: 325, y: baseY + 34))
     ecgPath.line(to: NSPoint(x: 335, y: baseY - 22))
     ecgPath.line(to: NSPoint(x: 343, y: baseY))
     
-    // Плавная волна T (округлый холм)
+    // Smooth T wave (rounded hill)
     ecgPath.curve(
         to: NSPoint(x: 378, y: baseY),
         controlPoint1: NSPoint(x: 350, y: baseY + 15),
         controlPoint2: NSPoint(x: 368, y: baseY + 15)
     )
     
-    // Малый завершающий импульс и выход к точке
+    // Small final pulse and run-out to the end dot
     ecgPath.curve(
         to: NSPoint(x: 406, y: baseY - 1),
         controlPoint1: NSPoint(x: 386, y: baseY + 8),
@@ -312,7 +314,7 @@ if let ctx = NSGraphicsContext.current?.cgContext {
     let endPoint = NSPoint(x: 426, y: baseY - 1)
     ecgPath.line(to: endPoint)
     
-    // Мягкое мятно-зелёное свечение линии
+    // Soft mint-green glow on the line
     let glowShadow = NSShadow()
     glowShadow.shadowColor = color(0.25, 0.92, 0.58, 0.55)
     glowShadow.shadowBlurRadius = 6
@@ -325,7 +327,7 @@ if let ctx = NSGraphicsContext.current?.cgContext {
     ecgPath.lineJoinStyle = .round
     ecgPath.stroke()
     
-    // 3. Светящаяся белая точка на конце линии
+    // 3. Glowing white dot at the end of the line
     let dotShadow = NSShadow()
     dotShadow.shadowColor = color(1.0, 1.0, 1.0, 0.95)
     dotShadow.shadowBlurRadius = 8
@@ -339,13 +341,13 @@ if let ctx = NSGraphicsContext.current?.cgContext {
     ctx.restoreGState()
 }
 
-// 9. Инструкции по установке
+// 9. Installation instructions (English, with a Russian subtitle)
 text("Drag About This Mac into Applications", x: 40, y: 332, w: 640, size: 17,
      weight: .semibold, tint: color(0.12, 0.15, 0.22), alignment: .center)
 text("Перетащите About This Mac в папку «Программы»", x: 40, y: 359, w: 640, size: 12,
      tint: color(0.32, 0.37, 0.46), alignment: .center)
 
-// 10. Футер
+// 10. Footer
 color(0.12, 0.16, 0.24, 0.14).setFill()
 rect(40, 396, 640, 1).fill()
 

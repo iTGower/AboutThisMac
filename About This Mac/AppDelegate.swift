@@ -48,8 +48,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     
     func applicationWillTerminate(_: Notification) {
         print("Application terminating")
+        // Remove the temporary system_profiler/diskutil dumps (see CreateDataFiles).
         try? FileManager.default.removeItem(atPath: InitGlobVar.athDirectory)
         
+        // Never leave fans in manual mode after quitting: hand them back to macOS.
+        // The short sleep gives the asynchronous XPC messages time to reach the helper.
         let fanCount = ThermalManager.shared.getFanMetrics().count
         if fanCount > 0 {
             ThermalManager.shared.resetAllFansToAuto(fanCount: fanCount)
@@ -79,7 +82,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             backing: .buffered,
             defer: false
         )
-        window.title = NSLocalizedString("About This Mac", comment: "Заголовок окна 'О generic Mac'")
+        window.title = NSLocalizedString("About This Mac", comment: "'About This Mac' window title")
         window.isReleasedWhenClosed = false
         
         // MARK: transparent window -----------------------------------------
@@ -187,6 +190,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     
     // MARK: - Sparkle Updates -----------------------------------------
     
+    // Placeholder: Sparkle is not integrated yet, so this action does nothing.
     @IBAction func checkForUpdates(_: Any) {
     }
     

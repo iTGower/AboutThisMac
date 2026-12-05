@@ -1,3 +1,4 @@
+// C interface of TelemetryBridge.c (currently unused by the app, see the .c file).
 #ifndef TELEMETRY_BRIDGE_H
 #define TELEMETRY_BRIDGE_H
 #include <stdint.h>

@@ -5,6 +5,10 @@
 
 import Foundation
 
+/// Dumps the slow system_profiler / diskutil queries to text files in a temp folder once,
+/// at launch, so every tab can parse them later without re-running the commands.
+/// Readers should wait for `dataFilesCreatedNotification` (or check `dataFilesCreated`).
+/// The folder is deleted again in AppDelegate.applicationWillTerminate.
 class CreateDataFiles {
     private final class DataFilesCreatedState: @unchecked Sendable {
         private let lock = NSLock()

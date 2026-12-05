@@ -1,4 +1,7 @@
 """Finder layout generated without Finder automation or accessibility access."""
+# dmgbuild settings file, called from build.sh with -D app=... background=... volume_name=...
+# (`defines` is injected by dmgbuild). Icon positions match the arrow drawn by
+# generate_dmg_background.swift, so keep both files in sync.
 from pathlib import Path
 import subprocess
 import tempfile
@@ -7,6 +10,7 @@ app = Path(defines["app"])
 files = [str(app)]
 symlinks = {"Applications": "/Applications"}
 
+# Volume icon: the app's .icns if it has one; otherwise convert the app icon with sips.
 icns_path = app / "Contents/Resources/AppIcon.icns"
 if not icns_path.exists():
     tmp_dir = Path(tempfile.mkdtemp())

@@ -1,3 +1,8 @@
+// Plain-C telemetry readers (CPU ticks, memory, battery, network, GPU, SMC, disk I/O).
+// NOTE: this file is not part of the Xcode project and nothing calls it from Swift;
+// the app reads sensors through HCThermalReader.m instead. Kept for future use.
+// All functions are read-only and return 0 / NAN / -1 when a value is unavailable.
+
 #include "TelemetryBridge.h"
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/IOKitLib.h>
@@ -26,6 +31,7 @@ uint64_t ms_sysctl_uint(const char *key) {
     if (sysctlbyname(key, &value, &size, NULL, 0) != 0) return 0;
     return value;
 }
+// Cumulative ticks per logical CPU since boot. Usage = difference between two samples.
 int ms_cpu_ticks(MSCPUTicks *output, int capacity) {
     natural_t count = 0; processor_info_array_t info = NULL; mach_msg_type_number_t length = 0;
     if (host_processor_info(mach_host_self(), PROCESSOR_CPU_LOAD_INFO, &count, &info, &length) != KERN_SUCCESS) return 0;
@@ -57,6 +63,7 @@ MSMemory ms_memory(void) {
     m.speculative = (uint64_t)stats.speculative_count * page;
     struct xsw_usage swap; size_t size = sizeof(swap);
     if (sysctlbyname("vm.swapusage", &swap, &size, NULL, 0) == 0) { m.swapUsed = swap.xsu_used; m.swapTotal = swap.xsu_total; }
+    // Memory pressure level: 1 = normal, 2 = warning, 4 = critical (-1 = unavailable).
     int pressure = -1; size_t pressureSize = sizeof(pressure);
     if (sysctlbyname("kern.memorystatus_vm_pressure_level", &pressure, &pressureSize, NULL, 0) != 0) pressure = -1;
     m.pressure = pressure;
@@ -71,6 +78,8 @@ static double number(CFDictionaryRef dictionary, CFStringRef key, double fallbac
 static bool boolean(CFDictionaryRef dictionary, CFStringRef key) {
     return CFDictionaryGetValue(dictionary, key) == kCFBooleanTrue;
 }
+// Battery status from IOPowerSources (charge, time left), plus health, cycles and
+// electrical readings from the AppleSmartBattery node in the IORegistry.
 MSBattery ms_battery(void) {
     MSBattery b = {0}; b.health = b.temperature = b.voltage = b.amperage = -1; b.minutes = -1;
     CFTypeRef blob = IOPSCopyPowerSourcesInfo();
@@ -106,9 +115,11 @@ MSBattery ms_battery(void) {
             b.currentCapacity = (int)number(d, CFSTR("AppleRawCurrentCapacity"), number(bd, CFSTR("AppleRawCurrentCapacity"), number(d, CFSTR("CurrentCapacity"), 0)));
             if (b.designCapacity > 0 && b.maxCapacity > 100) b.health = fmin(100, (double)b.maxCapacity / b.designCapacity * 100);
             double t = number(d, CFSTR("Temperature"), -1);
-            if (t > 0) b.temperature = t / 100;
-            b.voltage = number(d, CFSTR("Voltage"), -1000) / 1000;
+            if (t > 0) b.temperature = t / 100;            // reported in hundredths of a degree C
+            b.voltage = number(d, CFSTR("Voltage"), -1000) / 1000; // mV -> V
             b.amperage = number(d, CFSTR("Amperage"), -1);
+            // Amperage is a signed 32-bit value (negative while discharging) that may be
+            // published as unsigned: convert it back to a negative number.
             if (b.amperage > INT32_MAX && b.amperage <= UINT32_MAX) b.amperage -= 4294967296.0;
             CFRelease(d);
         }
@@ -130,6 +141,7 @@ MSNetwork ms_network(void) {
         if (message->ifm_type == RTM_IFINFO2 && message->ifm_msglen >= sizeof(struct if_msghdr2)) {
             struct if_msghdr2 *info = (struct if_msghdr2 *)p;
             char name[IF_NAMESIZE] = {0}; if_indextoname(info->ifm_index, name);
+            // Only active Ethernet/Wi-Fi (en*) and cellular (pdp_ip*) interfaces; skips loopback, VPN, bridges.
             if ((info->ifm_flags & IFF_UP) && (strncmp(name, "en", 2) == 0 || strncmp(name, "pdp_ip", 6) == 0)) {
                 n.received += info->ifm_data.ifi_ibytes; n.sent += info->ifm_data.ifi_obytes; n.valid = true;
             }
@@ -138,6 +150,7 @@ MSNetwork ms_network(void) {
     }
     free(buffer); return n;
 }
+// GPU utilization (0-100) of the busiest GPU; the key name differs between Apple and AMD/Intel drivers.
 double ms_gpu_usage(void) {
     io_iterator_t iterator;
     if (IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOAccelerator"), &iterator) != KERN_SUCCESS) return -1;
@@ -171,6 +184,7 @@ static bool smcCall(SMCData *input, SMCData *output) {
     size_t size = sizeof(SMCData); memset(output, 0, size);
     return smc && IOConnectCallStructMethod(smc, 2, input, sizeof(SMCData), output, &size) == KERN_SUCCESS && output->result == 0;
 }
+// SMC commands: 9 = get key info (size/type), 5 = read key bytes, 8 = get the key at an index.
 static double readSMCValue(uint32_t key, bool temperatureOnly) {
     SMCData in = {0}, out = {0}; in.key = key; in.command = 9;
     if (!smcCall(&in, &out) || out.info.size == 0 || out.info.size > 32) return NAN;
@@ -202,6 +216,8 @@ bool ms_smc_open(void) {
 void ms_smc_close(void) { if (smc) IOServiceClose(smc); smc = 0; tempCount = -1; }
 int ms_temperatures(MSTemperature *output, int capacity) {
     if (!ms_smc_open()) return 0;
+    // First call: enumerate every SMC key ("#KEY" = total count) and cache the temperature
+    // keys (names starting with 'T') that return a plausible value. Later calls only re-read those.
     if (tempCount < 0) {
         tempCount = 0;
         double countValue = readSMC(fourcc("#KEY"));

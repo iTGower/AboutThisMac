@@ -43,11 +43,11 @@ enum FanControlMode: String, CaseIterable, Identifiable {
     var localizedName: String {
         switch self {
         case .auto:
-            return NSLocalizedString("thermal.mode_auto", value: "Авто", comment: "")
+            return NSLocalizedString("thermal.mode_auto", value: "Auto", comment: "")
         case .constant:
-            return NSLocalizedString("thermal.mode_manual", value: "Вручную", comment: "")
+            return NSLocalizedString("thermal.mode_manual", value: "Manual", comment: "")
         case .curve:
-            return NSLocalizedString("thermal.mode_curve", value: "Кривая", comment: "")
+            return NSLocalizedString("thermal.mode_curve", value: "Curve", comment: "")
         }
     }
 }
@@ -58,18 +58,20 @@ struct FanCurvePoint: Identifiable, Codable {
     var speed: Double   // % (0...100)
 }
 
+/// Thermal tab model. Every 0.5 s it reads temperatures, power and fan speeds, appends the
+/// CPU/GPU history for the chart and, unless the mode is Auto, re-applies the fan profile.
 @MainActor
 class ThermalViewModel: ObservableObject {
     @Published var sensors: [ThermalSensorItem] = []
     @Published var fans: [FanSensorItem] = []
     @Published var history: [ThermalHistoryPoint] = []
     
-    // Variables for storing energy consumption values (watts)
+    // Variables for storing energy consumption values (watts); -1 = not available on this Mac
     @Published var cpuPower: Double = -1.0
     @Published var gpuPower: Double = -1.0
     @Published var totalPower: Double = -1.0
     
-    // Fan control settings (с автосохранением в UserDefaults)
+    // Fan control settings (automatically saved to UserDefaults)
     @Published var controlMode: FanControlMode = .auto {
         didSet { saveSettings() }
     }
@@ -87,8 +89,8 @@ class ThermalViewModel: ObservableObject {
     
     private var timer: Timer?
     private let maxHistoryPoints = 30
-    private var lastAppliedRpm: [Int: Int] = [:]
-    private var isLoadingSettings = false
+    private var lastAppliedRpm: [Int: Int] = [:]   // per SMC fan index, used for curve hysteresis
+    private var isLoadingSettings = false          // stops didSet from re-saving while loading
     
     private enum DefaultsKeys {
         static let mode = "fan_control_mode"
@@ -151,7 +153,7 @@ class ThermalViewModel: ObservableObject {
         self.gpuPower = powerMetrics["gpu_power"] ?? -1.0
         self.totalPower = powerMetrics["total_power"] ?? -1.0
         
-        // Obtaining fan speed data (отфильтровываем пустые разъёмы с сохранением реального smcIndex)
+        // Obtaining fan speed data (empty fan headers are filtered out, keeping the real smcIndex)
         let fanMetrics = ThermalManager.shared.getFanMetrics()
         let activeFans = fanMetrics.enumerated().filter { _, data in
             data.current > 0 || data.max > 0
@@ -161,12 +163,14 @@ class ThermalViewModel: ObservableObject {
             let (realSmcIndex, data) = element
             let fanName: String
             if activeFans.count == 1 {
-                fanName = NSLocalizedString("thermal.fan_single", value: "Вентилятор", comment: "")
+                fanName = NSLocalizedString("thermal.fan_single", value: "Fan", comment: "")
             } else {
-                let format = NSLocalizedString("thermal.fan_title", value: "Вентилятор %d", comment: "")
+                let format = NSLocalizedString("thermal.fan_title", value: "Fan %d", comment: "")
                 fanName = String(format: format, displayIdx + 1)
             }
             
+            // Some boards report no (or a bogus) maximum: estimate one so the gauge and the
+            // percent -> RPM conversion still work.
             let safeMax = (data.max <= data.current || data.max < 1500) ? max(Int(Double(data.current) * 1.5), 2500) : data.max
             
             return FanSensorItem(
@@ -182,6 +186,9 @@ class ThermalViewModel: ObservableObject {
         applyFanControl(maxSystemTemp: max(cpuTemp, gpuTemp))
     }
     
+    /// Sends the current profile to the fans through the privileged helper.
+    /// In Auto mode nothing is sent unless `forceAutoReset` is set (used when the user
+    /// switches back to Auto, so the fans are explicitly handed back to macOS).
     func applyFanControl(maxSystemTemp: Double, forceAutoReset: Bool = false) {
         guard !fans.isEmpty else { return }
         if controlMode == .auto && !forceAutoReset {
@@ -247,11 +254,14 @@ class ThermalViewModel: ObservableObject {
     
     // MARK: - Helpers
     
+    /// Maps 0-100 % onto the fan's own min...max RPM range (0 % = minimum speed, not stopped).
     private func calculateRpm(percent: Double, min: Int, max: Int) -> Int {
         let clamped = Swift.max(0, Swift.min(100, percent))
         return Int(Double(min) + Double(max - min) * (clamped / 100.0))
     }
     
+    /// Fan speed (%) for a temperature, by linear interpolation between the two nearest curve
+    /// points; below the first / above the last point the end values are used.
     private func interpolateSpeed(for temp: Double) -> Double {
         let sorted = curvePoints.sorted { $0.temp < $1.temp }
         guard let first = sorted.first, let last = sorted.last else { return 0 }

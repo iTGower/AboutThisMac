@@ -78,7 +78,7 @@ struct BluetoothView: View {
                 .opacity(0.3)
             
             HStack {
-                Text(NSLocalizedString("bluetooth.status", value: "Статус", comment: ""))
+                Text(NSLocalizedString("bluetooth.status", value: "Status", comment: ""))
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
                 Spacer()
@@ -92,7 +92,7 @@ struct BluetoothView: View {
             }
             
             HStack {
-                Text(NSLocalizedString("bluetooth.controller_address", value: "MAC-адрес контроллера", comment: ""))
+                Text(NSLocalizedString("bluetooth.controller_address", value: "Controller MAC Address", comment: ""))
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
                 Spacer()
@@ -126,21 +126,21 @@ struct BluetoothView: View {
             
             if let chipset = viewModel.controllerInfo.chipset, !chipset.isEmpty {
                 controllerDetailRow(
-                    label: NSLocalizedString("bluetooth.chipset", value: "Чипсет", comment: ""),
+                    label: NSLocalizedString("bluetooth.chipset", value: "Chipset", comment: ""),
                     value: chipset
                 )
             }
             
             if let transport = viewModel.controllerInfo.transport, !transport.isEmpty {
                 controllerDetailRow(
-                    label: NSLocalizedString("bluetooth.transport", value: "Транспорт", comment: ""),
+                    label: NSLocalizedString("bluetooth.transport", value: "Transport", comment: ""),
                     value: transport
                 )
             }
             
             if let usbPort = viewModel.controllerInfo.usbPortPath, !usbPort.isEmpty {
                 HStack(spacing: 6) {
-                    Text(NSLocalizedString("bluetooth.usb_port", value: "USB-порт", comment: ""))
+                    Text(NSLocalizedString("bluetooth.usb_port", value: "USB Port", comment: ""))
                         .font(.system(size: 12))
                         .foregroundColor(.secondary)
                     Spacer()
@@ -171,21 +171,21 @@ struct BluetoothView: View {
             
             if let btVersion = viewModel.controllerInfo.bluetoothVersion, !btVersion.isEmpty {
                 controllerDetailRow(
-                    label: NSLocalizedString("bluetooth.version", value: "Версия Bluetooth", comment: ""),
+                    label: NSLocalizedString("bluetooth.version", value: "Bluetooth Version", comment: ""),
                     value: btVersion
                 )
             }
             
             if let firmware = viewModel.controllerInfo.firmwareVersion, !firmware.isEmpty {
                 controllerDetailRow(
-                    label: NSLocalizedString("bluetooth.firmware", value: "Прошивка", comment: ""),
+                    label: NSLocalizedString("bluetooth.firmware", value: "Firmware", comment: ""),
                     value: firmware
                 )
             }
             
             if let ids = viewModel.controllerInfo.vendorProductIDs, !ids.isEmpty {
                 controllerDetailRow(
-                    label: NSLocalizedString("bluetooth.device_id", value: "ID устройства", comment: ""),
+                    label: NSLocalizedString("bluetooth.device_id", value: "Device ID", comment: ""),
                     value: ids,
                     monospaced: true
                 )
@@ -210,11 +210,11 @@ struct BluetoothView: View {
     
     private var statusText: String {
         if !viewModel.hasHardware {
-            return NSLocalizedString("bluetooth.not_found", value: "Не обнаружен", comment: "")
+            return NSLocalizedString("bluetooth.not_found", value: "Not Found", comment: "")
         }
         return viewModel.isPoweredOn
-        ? NSLocalizedString("bluetooth.on", value: "Включён", comment: "")
-        : NSLocalizedString("bluetooth.off", value: "Выключен", comment: "")
+        ? NSLocalizedString("bluetooth.on", value: "On", comment: "")
+        : NSLocalizedString("bluetooth.off", value: "Off", comment: "")
     }
     
     private func controllerDetailRow(label: String, value: String, monospaced: Bool = false) -> some View {
@@ -235,10 +235,10 @@ struct BluetoothView: View {
             Image(systemName: "antenna.radiowaves.left.and.right.slash")
                 .font(.system(size: 20))
                 .foregroundColor(.secondary)
-            Text(NSLocalizedString("bluetooth.no_hardware_title", value: "Модуль Bluetooth не обнаружен", comment: ""))
+            Text(NSLocalizedString("bluetooth.no_hardware_title", value: "Bluetooth Module Not Found", comment: ""))
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(.primary.opacity(0.85))
-            Text(NSLocalizedString("bluetooth.no_hardware_subtitle", value: "Адаптер отсутствует или отключён в настройках BIOS", comment: ""))
+            Text(NSLocalizedString("bluetooth.no_hardware_subtitle", value: "Adapter is missing or disabled in BIOS settings", comment: ""))
                 .font(.system(size: 11))
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
@@ -258,7 +258,7 @@ struct BluetoothView: View {
     private var emptyStateCard: some View {
         HStack {
             Spacer()
-            Text(NSLocalizedString("bluetooth.no_devices", value: "Нет сопряжённых устройств", comment: ""))
+            Text(NSLocalizedString("bluetooth.no_devices", value: "No paired Bluetooth devices", comment: ""))
                 .font(.system(size: 12))
                 .foregroundColor(.secondary)
             Spacer()
@@ -299,7 +299,7 @@ struct BluetoothView: View {
                             Circle()
                                 .fill(item.isConnected ? Color.green : Color.gray.opacity(0.6))
                                 .frame(width: 8, height: 8)
-                            Text(item.isConnected ? NSLocalizedString("bluetooth.connected", value: "Подключено", comment: "") : NSLocalizedString("bluetooth.disconnected", value: "Не подключено", comment: ""))
+                            Text(item.isConnected ? NSLocalizedString("bluetooth.connected", value: "Connected", comment: "") : NSLocalizedString("bluetooth.disconnected", value: "Not Connected", comment: ""))
                                 .font(.system(size: 11))
                                 .foregroundColor(.secondary)
                         }
@@ -332,21 +332,21 @@ struct BluetoothView: View {
                     .padding(.horizontal, 12)
                 VStack(alignment: .leading, spacing: 6) {
                     BluetoothHiddenMACRow(
-                        label: NSLocalizedString("bluetooth.mac_address", value: "MAC-адрес:", comment: ""),
+                        label: NSLocalizedString("bluetooth.mac_address", value: "MAC Address:", comment: ""),
                         value: item.address
                     )
-                    infoRow(label: NSLocalizedString("bluetooth.device_type", value: "Тип устройства:", comment: ""), value: item.deviceType)
+                    infoRow(label: NSLocalizedString("bluetooth.device_type", value: "Device Type:", comment: ""), value: item.deviceType)
                     if let battery = item.batteryLevel {
-                        infoRow(label: NSLocalizedString("bluetooth.battery", value: "Заряд батареи:", comment: ""), value: String(battery) + "%")
+                        infoRow(label: NSLocalizedString("bluetooth.battery", value: "Battery Level:", comment: ""), value: String(battery) + "%")
                     }
                     if let rssi = item.rssi {
-                        infoRow(label: NSLocalizedString("bluetooth.rssi", value: "Сигнал (RSSI):", comment: ""), value: String(rssi) + " dBm")
+                        infoRow(label: NSLocalizedString("bluetooth.rssi", value: "Signal Strength:", comment: ""), value: String(rssi) + " dBm")
                     }
                     if let firmware = item.firmwareVersion, !firmware.isEmpty {
-                        infoRow(label: NSLocalizedString("bluetooth.firmware_colon", value: "Прошивка:", comment: ""), value: firmware)
+                        infoRow(label: NSLocalizedString("bluetooth.firmware_colon", value: "Firmware:", comment: ""), value: firmware)
                     }
                     if let ids = item.vendorProductIDs, !ids.isEmpty {
-                        infoRow(label: NSLocalizedString("bluetooth.device_id_colon", value: "ID устройства:", comment: ""), value: ids)
+                        infoRow(label: NSLocalizedString("bluetooth.device_id_colon", value: "Device ID:", comment: ""), value: ids)
                     }
                 }
                 .padding(.horizontal, 12)

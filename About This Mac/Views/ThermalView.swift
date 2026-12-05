@@ -94,7 +94,7 @@ struct ThermalView: View {
                 let activeFans = viewModel.fans.filter { $0.maxRpm > 0 }
                 if !activeFans.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(NSLocalizedString("thermal.cooling_title", value: "ОХЛАЖДЕНИЕ", comment: "COOLING"))
+                        Text(NSLocalizedString("thermal.cooling_title", value: "COOLING", comment: "COOLING"))
                             .font(.system(size: 11, weight: .bold))
                             .foregroundColor(.secondary)
                             .padding(.leading, 4)
@@ -121,7 +121,7 @@ struct ThermalView: View {
                                         .foregroundColor(.secondary)
                                 }
                                 .buttonStyle(.plain)
-                                .help(NSLocalizedString("thermal.fan_settings_tooltip", value: "Настройка вентилятора", comment: ""))
+                                .help(NSLocalizedString("thermal.fan_settings_tooltip", value: "Fan Settings", comment: ""))
                                 .padding(.trailing, 4)
                                 
                                 Text("\(fan.rpm) RPM")
@@ -434,16 +434,16 @@ struct FanControlSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text(NSLocalizedString("thermal.fan_control_title", value: "Управление охлаждением", comment: ""))
+                Text(NSLocalizedString("thermal.fan_control_title", value: "Cooling Control", comment: ""))
                     .font(.headline)
                 Spacer()
-                Button(NSLocalizedString("thermal.done", value: "Готово", comment: "")) {
+                Button(NSLocalizedString("thermal.done", value: "Done", comment: "")) {
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
             }
             
-            Picker(NSLocalizedString("thermal.mode_title", value: "Режим", comment: ""), selection: $viewModel.controlMode) {
+            Picker(NSLocalizedString("thermal.mode_title", value: "Mode", comment: ""), selection: $viewModel.controlMode) {
                 ForEach(FanControlMode.allCases) { mode in
                     Text(mode.localizedName).tag(mode)
                 }
@@ -455,7 +455,7 @@ struct FanControlSheet: View {
             }
             
             if viewModel.controlMode == .auto {
-                Text(NSLocalizedString("thermal.auto_description", value: "Скорость вентиляторов автоматически регулируется системой macOS.", comment: ""))
+                Text(NSLocalizedString("thermal.auto_description", value: "Fan speed is automatically managed by macOS.", comment: ""))
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -464,7 +464,7 @@ struct FanControlSheet: View {
             } else if viewModel.controlMode == .constant {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text(NSLocalizedString("thermal.constant_speed", value: "Фиксированная скорость:", comment: ""))
+                        Text(NSLocalizedString("thermal.constant_speed", value: "Fixed Speed:", comment: ""))
                         Spacer()
                         Text("\(Int(viewModel.constantPercent))%")
                             .monospacedDigit()
@@ -478,8 +478,8 @@ struct FanControlSheet: View {
                 .padding(.vertical, 12)
                 
             } else if viewModel.controlMode == .curve {
-                let tempLabel = NSLocalizedString("thermal.chart_temp", value: "Температура", comment: "")
-                let speedLabel = NSLocalizedString("thermal.chart_speed", value: "Скорость", comment: "")
+                let tempLabel = NSLocalizedString("thermal.chart_temp", value: "Temperature", comment: "")
+                let speedLabel = NSLocalizedString("thermal.chart_speed", value: "Speed", comment: "")
                 
                 VStack(alignment: .leading, spacing: 10) {
                     Chart(viewModel.curvePoints.sorted { $0.temp < $1.temp }) { point in
@@ -515,7 +515,7 @@ struct FanControlSheet: View {
             }
             
             HStack {
-                Button(NSLocalizedString("thermal.reset_auto", value: "Сбросить в Авто", comment: "")) {
+                Button(NSLocalizedString("thermal.reset_auto", value: "Reset to Auto", comment: "")) {
                     viewModel.controlMode = .auto
                     viewModel.applyFanControl(maxSystemTemp: 40, forceAutoReset: true)
                 }

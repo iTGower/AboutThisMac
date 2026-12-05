@@ -4,6 +4,8 @@ import AVFoundation
 
 // MARK: - Audio Info Model
 
+/// Description of the current output device / audio codec. Fields are empty when unknown.
+/// The *Hex fields hold the raw IDs ("0xVVVV:0xDDDD") shown next to the names.
 struct AudioInfo {
     let codecName: String
     let vendorName: String
@@ -17,6 +19,9 @@ struct AudioInfo {
 
 // MARK: - HCAudio Collector
 
+/// Identifies the active audio hardware. Most of the logic targets Hackintosh setups,
+/// where the interesting data is the HDA codec, the layout-id and the audio driver
+/// (AppleALC, SimpleHDA, HDAUniversal, VoodooHDA); real Macs fall back to system_profiler.
 final class HCAudio: @unchecked Sendable {
     static let shared = HCAudio()
     private let runCommand: (String) -> String
@@ -25,6 +30,7 @@ final class HCAudio: @unchecked Sendable {
         self.init(runCommand: run)
     }
     
+    /// `runCommand` can be injected (e.g. in tests) to feed canned ioreg/system_profiler output.
     init(runCommand: @escaping (String) -> String) {
         self.runCommand = runCommand
     }
@@ -35,6 +41,9 @@ final class HCAudio: @unchecked Sendable {
     
     // MARK: - Compute
     
+    /// Detection order matters: the current default output device wins (AirPlay, Bluetooth,
+    /// USB, HDMI/DisplayPort); otherwise the onboard HDA controller is inspected, trying each
+    /// Hackintosh audio driver in turn, and finally system_profiler.
     private func computeAudioInfo() -> AudioInfo {
         if isDefaultOutputAirPlay() {
             return AudioInfo(
@@ -54,6 +63,7 @@ final class HCAudio: @unchecked Sendable {
         
         let codecOutput = runCommand("ioreg -l -r -c IOHDACodecDevice -w 0 2>/dev/null")
         
+        // ACPI names the HD Audio controller differently depending on the board/firmware.
         let nodeNames = ["HDEF", "HDAS", "ALZA", "AZAL"]
         var pciOutput = ""
         for name in nodeNames {
@@ -73,6 +83,7 @@ final class HCAudio: @unchecked Sendable {
         
         // AppleALC / SimpleHDA
         if !codecOutput.isEmpty {
+            // IOHDACodecVendorID packs the vendor in the high 16 bits and the codec model in the low 16.
             let vendorIdInt = parseVendorId(from: codecOutput)
             let (codecName, codecHex) = vendorIdInt > 0 ? lookupCodecName(vendorId: vendorIdInt) : ("", "")
             let (vendorName, vendorHex) = vendorIdInt > 0 ? lookupAudioVendorName(vendorCode: (vendorIdInt >> 16) & 0xFFFF) : ("", "")
@@ -109,6 +120,8 @@ final class HCAudio: @unchecked Sendable {
                 let trimmed = line.trimmingCharacters(in: .whitespaces)
                 if hdaCodecName == "HDAUniversal", let keyRange = trimmed.range(of: shortNameKey) {
                     let prefix = trimmed[..<keyRange.lowerBound]
+                    // Only take the property when it belongs to the top node (prefix is just
+                    // ioreg tree-drawing characters), not to a nested child.
                     if prefix.allSatisfy({ $0 == "|" || $0 == "+" || $0 == "-" || $0 == "o" || $0 == " " || $0 == "\t" }),
                        let eqRange = trimmed.range(of: "=") {
                         let trimSet = CharacterSet.whitespaces.union(CharacterSet(charactersIn: q))
@@ -144,6 +157,7 @@ final class HCAudio: @unchecked Sendable {
         // VoodooHDA
         let voodooOutput = runCommand("ioreg -l -r -c VoodooHDADevice -w 0 2>/dev/null")
         if !voodooOutput.isEmpty {
+            // VoodooHDA does not publish the codec ID in the IORegistry; its `getdump` tool does.
             if let getdumpExec = getdumpPath() {
                 let dumpOutput = runCommand("\(getdumpExec) 2>/dev/null")
                 let vendorIdInt = parseGetdumpCodecId(from: dumpOutput)
@@ -199,6 +213,8 @@ final class HCAudio: @unchecked Sendable {
     
     // MARK: - System Profiler Devices (USB / HDMI / Bluetooth / Built-in)
     
+    /// Parses the indented text output of `system_profiler SPAudioDataType` into
+    /// (device name, properties). A device header is a line indented 6+ spaces ending with ":".
     private func parseSystemProfilerDevices() -> [(name: String, props: [String: String])] {
         let output = runCommand("system_profiler SPAudioDataType 2>/dev/null")
         guard !output.isEmpty else { return [] }
@@ -236,6 +252,7 @@ final class HCAudio: @unchecked Sendable {
             let outputSource = (props["Output Source"] ?? "").trimmingCharacters(in: .whitespaces)
             let outputName = outputSource.isEmpty ? name : outputSource
             
+            // eqMac is a virtual USB-like equalizer device: report the real codec behind it instead.
             if name.localizedCaseInsensitiveContains("eqmac") || outputName.localizedCaseInsensitiveContains("eqmac") || manufacturer.localizedCaseInsensitiveContains("bitgapp") {
                 return computeEqMacAudioInfo(deviceName: outputName, manufacturer: manufacturer)
             }
@@ -367,7 +384,7 @@ final class HCAudio: @unchecked Sendable {
             if transport == kAudioDeviceTransportTypeAirPlay { return true }
         }
 
-        // На случай, если телевизор по AirPlay идет как Virtual-транспорт с именем "AirPlay"
+        // In case an AirPlay TV shows up as a Virtual transport named "AirPlay"
         var cfName: Unmanaged<CFString>?
         var nSize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
         var nAddress = AudioObjectPropertyAddress(
@@ -399,6 +416,8 @@ final class HCAudio: @unchecked Sendable {
         return 0
     }
     
+    /// AppleALC layout ID. "alc-layout-id" (if set) overrides "layout-id". Data properties
+    /// are read from the first byte of the hex blob, e.g. <0b000000> -> 11.
     private func parseLayoutId(from output: String) -> String {
         if let id = parseLayoutIdForKey("alc-layout-id", from: output), !id.isEmpty { return id }
         return parseLayoutIdForKey("layout-id", from: output) ?? ""
@@ -447,6 +466,7 @@ final class HCAudio: @unchecked Sendable {
         return (vendorId, deviceId)
     }
     
+    /// Reads a little-endian 16-bit value from an ioreg data blob such as <8680> -> 0x8086.
     private func parseLeUInt16DataProp(_ line: String) -> UInt32? {
         guard let open = line.firstIndex(of: "<"), let close = line.firstIndex(of: ">"), close > open else { return nil }
         let hex = String(line[line.index(after: open)..<close])

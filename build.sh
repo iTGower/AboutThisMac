@@ -38,7 +38,7 @@ build_target() {
 
     echo ""
     echo "=================================================================="
-    echo "🚀 [1/3] Сборка архива $APP_NAME ($MACSENSE_ARCH -> [$ARCHS_FLAG])..."
+    echo "🚀 [1/3] Archiving $APP_NAME ($MACSENSE_ARCH -> [$ARCHS_FLAG])..."
     echo "=================================================================="
     xcodebuild archive \
       -project "$PROJECT_DIR/${APP_NAME}.xcodeproj" \
@@ -50,7 +50,7 @@ build_target() {
       SKIP_INSTALL=NO \
       -quiet
 
-    echo "📦 [2/3] Извлечение приложения и проверка параметров..."
+    echo "📦 [2/3] Extracting the app and checking its settings..."
     mkdir -p "$EXPORT_DIR"
     cp -R "$ARCHIVE_PATH/Products/Applications/${APP_NAME}.app" "$APP_BUNDLE"
 
@@ -61,7 +61,7 @@ build_target() {
 
     rm -f "$BUILD_DIR/${APP_NAME}-"*"-${MACSENSE_ARCH}.dmg" "$BUILD_DIR/${APP_NAME}-${MACSENSE_ARCH}.dmg"
 
-    echo "   • Версия:    v$APP_VERSION"
+    echo "   • Version:   v$APP_VERSION"
     echo -n "   • MacSense:  "
     lipo -archs "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 
@@ -73,7 +73,7 @@ build_target() {
     fi
 
     if [ -n "$SIGN_IDENTITY" ]; then
-        echo "🔐 Подпись компонентов приложения..."
+        echo "🔐 Signing app components..."
         if [ -n "$HELPER_PATH" ]; then
             codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$HELPER_PATH"
         fi
@@ -81,7 +81,7 @@ build_target() {
         codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE"
     fi
 
-    echo "📦 [3/3] Создание  образа диска (.dmg)..."
+    echo "📦 [3/3] Creating the disk image (.dmg)..."
     swift "$PROJECT_DIR/Scripts/generate_dmg_background.swift" \
       "$BG_TIFF" \
       "$APP_VERSION" \
@@ -97,33 +97,52 @@ build_target() {
       "$DMG_PATH"
 
     if [ -n "$SIGN_IDENTITY" ]; then
-        echo "🔏 Подпись образа диска (.dmg)..."
+        echo "🔏 Signing the disk image (.dmg)..."
         codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG_PATH"
 
-        echo "☁️ Отправка на нотаризацию в Apple..."
+        echo "☁️ Submitting to Apple for notarization..."
         xcrun notarytool submit "$DMG_PATH" \
           --keychain-profile "$NOTARY_PROFILE" \
           --wait
 
-        echo "📎 Прикрепление тикета нотаризации..."
+        echo "📎 Stapling the notarization ticket..."
         xcrun stapler staple "$DMG_PATH"
 
-        echo "🛡 Проверка Gatekeeper..."
+        echo "🛡 Checking Gatekeeper..."
         spctl -a -t open --context context:primary-signature -v "$DMG_PATH"
     fi
 
     rm -rf "$ARCHIVE_PATH" "$BG_TIFF"
     BUILT_DMGS+=("$DMG_PATH")
-    echo "✅ Сборка ($MACSENSE_ARCH) завершена: $DMG_PATH"
+    echo "✅ Build ($MACSENSE_ARCH) finished: $DMG_PATH"
 }
 
 for target in "${TARGETS[@]}"; do
     build_target "$target"
 done
 
+# Release notes template for GitHub, in English and Russian. __VER__ is replaced below
+# and the SHA-256 of every built DMG is appended at the end.
 NOTES_FILE="$BUILD_DIR/RELEASE_NOTES.md"
 cat << 'NOTES' > "$NOTES_FILE"
 # About This Mac v__VER__
+
+🇬🇧 **English** · 🇷🇺 **Русский** (below / ниже)
+
+## What's new
+* Added / improved: *(describe the key changes in this release)*
+* Fixed: *(list the bugs that were fixed)*
+
+## Which file to download
+* **`About This Mac-v__VER__-arm64.dmg`** — for Macs with Apple Silicon chips (M1 / M2 / M3 / M4 and newer)
+* **`About This Mac-v__VER__-x86_64.dmg`** — for Macs with Intel processors
+* **`About This Mac-v__VER__-universal.dmg`** — universal version (works on any Mac)
+
+## Installation
+1. Open the downloaded `.dmg` and drag **About This Mac** into the **Applications** folder.
+2. On first launch, open **System Settings → Privacy & Security** and click **"Open Anyway"** (or run: `xattr -cr "/Applications/About This Mac.app"`).
+
+---
 
 ## Что нового
 * Добавлено / улучшено: *(опишите ключевые изменения этого релиза)*
@@ -136,9 +155,11 @@ cat << 'NOTES' > "$NOTES_FILE"
 
 ## Установка
 1. Откройте скачанный `.dmg` и перетащите **About This Mac** в папку **Программы (Applications)**.
-2. При первом запуске откройте **Системные настройки → Конфиденциальность и безопасность** и нажмите **«Всё равно открыть»** (либо выполните: `xattr -cr /Applications/About This Mac.app`).
+2. При первом запуске откройте **Системные настройки → Конфиденциальность и безопасность** и нажмите **«Всё равно открыть»** (либо выполните: `xattr -cr "/Applications/About This Mac.app"`).
 
-## Контрольные суммы (SHA-256)
+---
+
+## Checksums / Контрольные суммы (SHA-256)
 ~~~text
 NOTES
 
@@ -153,6 +174,6 @@ done
 echo '~~~' >> "$NOTES_FILE"
 
 echo ""
-echo "🎉 Все запрошенные сборки успешно завершены!"
-echo "   • Папка:        $BUILD_DIR"
+echo "🎉 All requested builds finished successfully!"
+echo "   • Folder:       $BUILD_DIR"
 echo "   • GitHub Notes: $NOTES_FILE"

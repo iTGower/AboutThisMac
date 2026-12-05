@@ -7,12 +7,17 @@
 
 import Foundation
 import ServiceManagement
+
+// Copy of About-This-Mac.FanHelper/FanHelperProtocol.swift for the app target.
+// Must stay identical to it, or XPC calls to the helper will fail.
 @objc(FanHelperProtocol)
 protocol FanHelperProtocol {
     func setFanSpeed(fanIndex: Int, targetRpm: Int, isManual: Bool, withReply reply: @escaping (Bool) -> Void)
     func getVersion(withReply reply: @escaping (String) -> Void)
 }
 
+/// Swift front-end for the thermal sensors (read directly through HCThermalReader)
+/// and for fan control (sent to the privileged FanHelper over XPC).
 final class ThermalManager: @unchecked Sendable {
     static let shared = ThermalManager()
     private let helperIdentifier = "com.opusit.About-This-Mac.FanHelper"
@@ -64,6 +69,8 @@ final class ThermalManager: @unchecked Sendable {
     func ensureHelperRegistered() -> Bool {
         let service = SMAppService.daemon(plistName: "\(helperIdentifier).plist")
 
+        // Once per launch, re-register the daemon so launchd picks up the helper binary
+        // bundled with the current app version (e.g. after an update).
         if !hasVerifiedRegistration {
             hasVerifiedRegistration = true
             try? service.unregister()
@@ -81,6 +88,7 @@ final class ThermalManager: @unchecked Sendable {
                 return false
             }
         case .requiresApproval:
+            // The user must allow the background item in System Settings > Login Items.
             SMAppService.openSystemSettingsLoginItems()
             return false
         @unknown default:
@@ -121,7 +129,7 @@ final class ThermalManager: @unchecked Sendable {
         
         let connection = getConnection()
         let proxy = connection.remoteObjectProxyWithErrorHandler { error in
-            print("XPC ошибка при управлении вентилятором: \(error.localizedDescription)")
+            print("XPC error while controlling the fan: \(error.localizedDescription)")
             DispatchQueue.main.async {
                 completion?(false)
             }

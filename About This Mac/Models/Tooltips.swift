@@ -45,7 +45,7 @@ final class Tooltips: @unchecked Sendable {
     }
 
     var startupDisktoolTip: String {
-            // СТАЛО: Прямой вызов статического неизолированного метода
+            // Direct call to a static nonisolated method
             HCStartupDisk.getStartupDiskInfoDirectly()
         }
 

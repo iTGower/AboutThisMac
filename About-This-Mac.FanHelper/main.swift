@@ -6,6 +6,10 @@
 //
 
 
+// Privileged helper daemon (runs as root, registered by the app through SMAppService).
+// Its only job is writing fan settings to the SMC, which a normal user process cannot do.
+// It shares HCThermalReader.m with the app and is reached over XPC (see FanHelperProtocol).
+
 import Foundation
 
 class FanHelperDelegate: NSObject, NSXPCListenerDelegate, FanHelperProtocol {
@@ -23,7 +27,7 @@ class FanHelperDelegate: NSObject, NSXPCListenerDelegate, FanHelperProtocol {
     }
     
     func getVersion(withReply reply: @escaping (String) -> Void) {
-        reply("1.0.0")
+        reply("1.0.0") // Helper protocol version, independent of the app version
     }
 }
 
@@ -32,5 +36,6 @@ let listener = NSXPCListener(machServiceName: "com.opusit.About-This-Mac.FanHelp
 listener.delegate = delegate
 listener.resume()
 
+// Keep the daemon alive to serve XPC requests; launchd starts it on demand.
 RunLoop.main.run()
 

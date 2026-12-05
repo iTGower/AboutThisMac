@@ -65,6 +65,8 @@ struct NetworkInterfaceItem: Identifiable {
     }
 }
 
+/// Network tab model: the list of interfaces (refreshed automatically whenever the system
+/// network configuration changes) and a 1-second sampler of total download/upload speed.
 @MainActor
 class NetworkViewModel: ObservableObject {
     @Published var interfaces: [NetworkInterfaceItem] = []
@@ -106,6 +108,9 @@ class NetworkViewModel: ObservableObject {
     }
     // MARK: - Background Data Collection
     
+    /// Builds one item per network service. Each item merges SystemConfiguration (addresses,
+    /// router, DNS), ifconfig (MAC, link speed), the IORegistry (driver, PCI IDs, built-in)
+    /// and system_profiler / CoreWLAN (Ethernet controller name, Wi-Fi details).
     nonisolated private static func fetchAllInterfacesData() -> [NetworkInterfaceItem] {
         guard let scInterfaces = SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] else {
             return []
@@ -140,6 +145,7 @@ class NetworkViewModel: ObservableObject {
             let ifconfigDetails = parseIfconfig(for: bsdName)
             let scMac = SCNetworkInterfaceGetHardwareAddressString(interface) as String? ?? ""
             let macAddress: String
+            // 02:00:00:00:00:00 is a placeholder returned when the real MAC is hidden.
             if !scMac.isEmpty && scMac != "02:00:00:00:00:00" {
                 macAddress = scMac
             } else if !ifconfigDetails.mac.isEmpty && ifconfigDetails.mac != "02:00:00:00:00:00" {
@@ -164,12 +170,14 @@ class NetworkViewModel: ObservableObject {
                 interfaceType: rawInterfaceType
             )
             
-            // Читаем данные из IORegistry (контроллер, драйвер, ID, built-in)
+            // Read data from the IORegistry (controller, driver, IDs, built-in)
             if let registry = registryController(bsdName: bsdName) {
                 item.driver = registry.driver
                 item.controller = registry.model.isEmpty ? nil : registry.model
                 item.controllerIDs = registry.ids.isEmpty ? nil : registry.ids
                 item.isBuiltIn = registry.isBuiltIn
+                // itlwm (Intel Wi-Fi on Hackintosh) presents the card as an Ethernet interface:
+                // show it as Wi-Fi instead.
                 if registry.driver.lowercased() == "itlwm" {
                     rawInterfaceType = "IEEE80211"
                     item.interfaceType = "IEEE80211"
@@ -179,7 +187,7 @@ class NetworkViewModel: ObservableObject {
                 }
             }
             
-            // Данные контроллера Ethernet из system_profiler (приоритетнее для названия модели)
+            // Ethernet controller data from system_profiler (preferred for the model name)
             if rawInterfaceType == "Ethernet" {
                 if let ctrl = ethernetControllers.first(where: { ($0["spethernet_BSD_Device_Name"] as? String) == bsdName }) {
                     if let spName = ctrl["_name"] as? String, !spName.isEmpty {
@@ -192,12 +200,13 @@ class NetworkViewModel: ObservableObject {
                     }
                     let rawDriver = ctrl["spethernet_driver"] as? String ?? ""
                     if !rawDriver.isEmpty {
+                        // Keep only the short kext name, e.g. "com.apple.driver.AppleIntelI210Ethernet" -> "AppleIntelI210Ethernet".
                         item.driver = rawDriver.components(separatedBy: "-").last?.components(separatedBy: ".").last ?? rawDriver
                     }
                 }
             }
             
-            // Данные Wi-Fi (SPAirPortDataType + CoreWLAN)
+            // Wi-Fi data (SPAirPortDataType + CoreWLAN)
             if rawInterfaceType == "IEEE80211" {
                 if let iface = airportInterfaces.first(where: { ($0["_name"] as? String) == bsdName }) {
                     if let cardType = iface["spairport_wireless_card_type"] as? String, !cardType.isEmpty, item.controller == nil {
@@ -207,6 +216,7 @@ class NetworkViewModel: ObservableObject {
                         item.wifiCountryCode = country
                     }
                     if let current = iface["spairport_current_network_information"] as? [String: Any] {
+                        // Without Location Services permission macOS returns "<redacted>" instead of the SSID.
                         if let ssid = current["_name"] as? String, !ssid.lowercased().contains("redacted") {
                             item.wifiSSID = ssid
                         }
@@ -231,7 +241,8 @@ class NetworkViewModel: ObservableObject {
                     }
                 }
                 
-                // Checking AirDrop/AWDL support
+                // Checking AirDrop/AWDL support: AirDrop needs the awdl0 interface, which
+                // itlwm cannot provide even if the interface exists.
                 let isIntelItlwm = (item.driver ?? "").lowercased().contains("itlwm")
                 item.isAirDropSupported = hasAWDL && !isIntelItlwm
             }
@@ -244,6 +255,8 @@ class NetworkViewModel: ObservableObject {
     
     // MARK: - Network Monitoring
     
+    /// Subscribes to SystemConfiguration changes (IP addresses, interfaces going up/down)
+    /// and reloads the interface list whenever one happens.
     private func setupNetworkMonitoring() {
         var context = SCDynamicStoreContext(version: 0, info: Unmanaged.passUnretained(self).toOpaque(), retain: nil, release: nil, copyDescription: nil)
         
@@ -290,6 +303,7 @@ class NetworkViewModel: ObservableObject {
         if let lastTime = lastSampleTime {
             let elapsed = now.timeIntervalSince(lastTime)
             if elapsed > 0 {
+                // The counters are 32-bit and wrap around at 4 GB: skip the sample if one wrapped.
                 let deltaIn = totalIn >= lastBytesIn ? (totalIn - lastBytesIn) : 0
                 let deltaOut = totalOut >= lastBytesOut ? (totalOut - lastBytesOut) : 0
                 downloadSpeedBytes = Double(deltaIn) / elapsed
@@ -301,11 +315,13 @@ class NetworkViewModel: ObservableObject {
         lastSampleTime = now
         trafficHistory.append(NetworkTrafficPoint(time: now, speedBytesPerSec: downloadSpeedBytes, direction: "Download"))
         trafficHistory.append(NetworkTrafficPoint(time: now, speedBytesPerSec: uploadSpeedBytes, direction: "Upload"))
+        // Two points (download + upload) per sample: keep the last `maxTrafficPoints` seconds.
         if trafficHistory.count > maxTrafficPoints * 2 {
             trafficHistory.removeFirst(2)
         }
     }
     
+    /// Total bytes received/sent since boot by all en* interfaces (Ethernet and Wi-Fi).
     private func getTotalInterfaceBytes() -> (bytesIn: UInt64, bytesOut: UInt64) {
         var ifaddr: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&ifaddr) == 0, let firstAddr = ifaddr else { return (0, 0) }
@@ -364,13 +380,16 @@ class NetworkViewModel: ObservableObject {
         return (mac, media)
     }
     
+    /// Walks up the IORegistry from the BSD interface (en0...) to its driver (parent) and
+    /// then to its PCI device (grandparent) to read the driver class, model, PCI IDs and
+    /// whether the device is built-in.
     nonisolated private static func registryController(bsdName: String) -> (driver: String, model: String, ids: String, isBuiltIn: Bool?)? {
         guard !bsdName.isEmpty, let matching = IOBSDNameMatching(kIOMainPortDefault, 0, bsdName) else { return nil }
         let interface = IOServiceGetMatchingService(kIOMainPortDefault, matching)
         guard interface != 0 else { return nil }
         defer { IOObjectRelease(interface) }
         
-        // Проверяем свойство IOBuiltin у сетевого интерфейса (критично для App Store / iCloud на Hackintosh)
+        // Check the IOBuiltin property of the network interface (critical for App Store / iCloud on a Hackintosh)
         var isBuiltIn: Bool? = nil
         if let builtInProp = IORegistryEntryCreateCFProperty(interface, "IOBuiltin" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Bool {
             isBuiltIn = builtInProp
@@ -467,6 +486,7 @@ class NetworkViewModel: ObservableObject {
                         ipv4 = ipString
                     } else if family == UInt8(AF_INET6), ipv6 == nil {
                         let cleanIPv6 = ipString.components(separatedBy: "%").first ?? ipString
+                        // Skip link-local (fe80::) addresses: they are not useful to show.
                         if !cleanIPv6.lowercased().hasPrefix("fe80") {
                             ipv6 = cleanIPv6
                         }

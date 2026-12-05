@@ -55,6 +55,8 @@ class InitGlobVar {
     static let MacBasicsURL = "https://help.apple.com/macos/big-sur/mac-basics/"
     static let MacUserGuideURL = "https://support.apple.com/manuals"
 
+    // NVRAM variable written by OpenCore (its vendor GUID + "opencore-version"); used to detect
+    // a Hackintosh/OCLP boot and show the bootloader version.
     static let nvramOpencoreVersion = "4D1FDA02-38C7-4A6A-9CC6-4BCCA8B30102:opencore-version"
 }
 

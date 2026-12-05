@@ -20,7 +20,7 @@ struct AudioView: View {
     @State private var audioInfo: AudioInfo = HCAudio.shared.getAudioInfo()
     @State private var coreAudioRefreshTrigger: UUID = UUID()
     
-    // Состояния для всплывающего уведомления при копировании
+    // State for the pop-up notification shown when copying
     @State private var showToast: Bool = false
     @State private var toastMessage: String = ""
     
@@ -160,6 +160,9 @@ extension AudioView {
         }
     }
     
+    /// Translates the names macOS gives to standard devices (headphones, built-in speakers
+    /// and microphone), which come in the *system* language, into the app's language.
+    /// Other names (USB, Bluetooth devices...) are returned unchanged.
     private func localizeDeviceName(_ name: String) -> String {
         let lower = name.lowercased()
         
@@ -173,6 +176,8 @@ extension AudioView {
             }
         }
         
+        // Device names come localized in the *system* language, so each check matches the
+        // name in every supported language (the Cyrillic strings are the Russian names).
         if lower.contains("внешние наушники") || lower == "наушники" ||
             lower.contains("external headphones") || lower == "headphones" ||
             lower.contains("écouteurs") || lower.contains("kopfhörer") ||
@@ -294,6 +299,7 @@ extension AudioView {
         )
         
         let driverUpper = audioInfo.driver.uppercased()
+        // The second spelling starts with a Cyrillic "В": also matches a mixed-alphabet driver name.
         let isBluetooth = driverUpper.contains("BLUETOOTH") || driverUpper.contains("ВLUETOOTH")
         let isBuiltInMac = driverUpper == "BUILT-IN" || driverUpper == "VIRTUAL" || driverUpper == "AIRPLAY"
         let isWirelessOrDigital = driverUpper == "USB" ||
@@ -465,6 +471,9 @@ extension AudioView {
         )
     }
     
+    /// Picks an SF Symbol for the output device by searching keywords (in every supported
+    /// language) in the driver, codec, device and source names. The checks run in priority
+    /// order: AirPlay, headphones, built-in speakers, Bluetooth speakers, TVs...
     private func resolveIconForDevice(driver: String, codec: String, device: String, activeSource: String) -> String {
         let driverUp = driver.uppercased()
         let codecUp = codec.uppercased()

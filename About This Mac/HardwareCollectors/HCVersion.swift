@@ -6,6 +6,9 @@
 import Foundation
 import Darwin
 
+/// macOS version, name and build, plus the extra build info shown in the Overview
+/// tooltip (kernel version, SIP status and OpenCore Legacy Patcher info if present).
+/// `getVersion()` must be called once before reading the properties.
 class HCVersion {
     nonisolated(unsafe) static let shared = HCVersion()
     private init() {}
@@ -52,6 +55,7 @@ class HCVersion {
         case "13": osVersion = .ventura
         case "12": osVersion = .monterey
         case "11": osVersion = .bigSur
+        // Big Sur reports itself as 10.16 to apps built against older SDKs.
         case "10": osVersion = osNumber.prefix(5) == "10.16" ? .bigSur : .unknown
         default: osVersion = .unknown
         }
@@ -105,6 +109,8 @@ class HCVersion {
         return sipValue
     }
 
+    /// Raw SIP configuration (csr-active-config): 0 = fully enabled; each set bit disables
+    /// one protection. csr_get_active_config is a private libSystem function.
     private func csrActiveConfig() -> UInt32 {
         // libSystem.dylib is always loaded in every macOS process, so RTLD_DEFAULT
         // reliably resolves csr_get_active_config without needing an explicit dlopen.
@@ -131,6 +137,8 @@ class HCVersion {
         }
     }
 
+    /// Reads the plist that OpenCore Legacy Patcher leaves after root-patching an
+    /// unsupported Mac, e.g. "OCLP 2.1.0 (a1b2c3d) (2024-11-02)".
     private func getOCLPInfo() -> String {
         guard let xmlString = HardwareCollector.shared.getCachedFileContent(InitGlobVar.oclpXmlFilePath) else {
             return ""
@@ -149,6 +157,7 @@ class HCVersion {
 }
 
 extension String {
+    /// First capture group of the first match of `pattern`, or nil.
     func captureGroup(for pattern: String) -> String? {
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: self, range: NSRange(startIndex..., in: self)),

@@ -32,11 +32,11 @@ struct LanguageSelectorView: View {
     
     private let languages: [LanguageItem] = [
         LanguageItem(code: "en", name: "English", flag: "🇬🇧"),
+        LanguageItem(code: "ru", name: "Русский", flag: "🇷🇺"),
+        LanguageItem(code: "es", name: "Español", flag: "🇪🇸"),
         LanguageItem(code: "fr", name: "Français", flag: "🇫🇷"),
         LanguageItem(code: "de", name: "Deutsch", flag: "🇩🇪"),
         LanguageItem(code: "it", name: "Italiano", flag: "🇮🇹"),
-        LanguageItem(code: "ru", name: "Русский", flag: "🇷🇺"),
-        LanguageItem(code: "es", name: "Español", flag: "🇪🇸"),
     ]
     
     private var hasLanguageChanged: Bool {
@@ -172,22 +172,45 @@ struct LanguageSelectorView: View {
         if hasLanguageChanged {
             UserDefaults.standard.set([selectedLanguage], forKey: "AppleLanguages")
             UserDefaults.standard.synchronize()
-            
-            let task = Process()
-            task.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-            task.arguments = ["-n", Bundle.main.bundlePath]
-            
-            do {
-                try task.run()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    NSApplication.shared.terminate(nil)
-                }
-            } catch {
-                NSApplication.shared.terminate(nil)
+
+            if !AppRelauncher.relaunch() {
+                onDismiss()
             }
         } else {
             onDismiss()
         }
+    }
+}
+
+// MARK: - Relaunch
+
+enum AppRelauncher {
+    /// Quits the app and reopens it so the new language takes effect.
+    /// A small shell helper waits until this process has fully exited before
+    /// reopening the app, because applicationWillTerminate deletes the data
+    /// folder and must not race with the new instance creating it again.
+    /// Returns false if the helper could not be started (the app keeps running
+    /// and the new language applies on the next launch).
+    @discardableResult
+    static func relaunch() -> Bool {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/bin/sh")
+        task.arguments = [
+            "-c",
+            "while kill -0 \"$0\" 2>/dev/null; do sleep 0.1; done; exec /usr/bin/open \"$1\"",
+            String(ProcessInfo.processInfo.processIdentifier),
+            Bundle.main.bundlePath,
+        ]
+        do {
+            try task.run()
+        } catch {
+            print("Relaunch failed: \(error)")
+            return false
+        }
+        DispatchQueue.main.async {
+            NSApplication.shared.terminate(nil)
+        }
+        return true
     }
 }
 

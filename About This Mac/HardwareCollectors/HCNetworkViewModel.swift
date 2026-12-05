@@ -221,7 +221,7 @@ class NetworkViewModel: ObservableObject {
                     }
                 }
                 
-                // Фолбэк через CoreWLAN (если system_profiler скрыл часть полей)
+                // Fallback via CoreWLAN (if system_profiler has hidden some fields)
                 if let cwIface = CWWiFiClient.shared().interface(withName: bsdName) {
                     if item.wifiCountryCode == nil, let cc = cwIface.countryCode(), !cc.isEmpty {
                         item.wifiCountryCode = cc
@@ -231,7 +231,7 @@ class NetworkViewModel: ObservableObject {
                     }
                 }
                 
-                // Проверка поддержки AirDrop / AWDL
+                // Checking AirDrop/AWDL support
                 let isIntelItlwm = (item.driver ?? "").lowercased().contains("itlwm")
                 item.isAirDropSupported = hasAWDL && !isIntelItlwm
             }

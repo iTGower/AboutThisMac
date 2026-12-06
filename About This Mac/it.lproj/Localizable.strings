@@ -65,6 +65,7 @@ Anchor Apple & Opus";
 "button.displays_settings" = "Preferenze display…";
 "displays.preferences" = "Preferenze display…";
 "displays.none" = "Nessun display rilevato";
+
 /* Displays Popover & Details */
 "displays.no_additional_info" = "Nessun dato aggiuntivo dal resoconto di sistema";
 "display.key.resolution" = "Risoluzione";
@@ -94,6 +95,32 @@ Anchor Apple & Opus";
 "gpu.key.vram" = "VRAM";
 "gpu.key.device_id" = "ID dispositivo";
 "gpu.key.revision_id" = "ID revisione";
+"display.key.serial_number" = "Numéro de série du moniteur";
+"gpu.key.slot" = "Logement";
+"gpu.key.pcie_lane_width" = "Largeur de voie PCIe";
+/* Additional Display & Adapter keys */
+"display.key.mirror_status" = "Stato duplicazione";
+"display.key.display_type" = "Tipo di monitor";
+"display.key.adapter_type" = "Tipo di adattatore";
+"display.key.adapter_firmware" = "Versione firmware adattatore";
+"display.key.ambient_brightness" = "Luminosità ambientale abilitata";
+"display.key.true_tone" = "True Tone";
+"display.key.hdr" = "HDR";
+"display.key.refresh_rate" = "Frequenza di aggiornamento";
+
+/* Additional GPU & eGPU keys */
+"gpu.key.rom_revision" = "Revisione ROM";
+"gpu.key.vbios_version" = "Versione VBIOS";
+"gpu.key.efi_driver" = "Versione driver EFI";
+"gpu.key.auto_switching" = "Cambio automatico grafica";
+"gpu.key.ejectable" = "GPU espellibile";
+"gpu.key.gmux_version" = "Versione gMux";
+
+/* Additional Values */
+"display.val.built_in" = "Integrato";
+"display.val.external" = "Esterno";
+"display.val.hardware_mirror" = "Duplicazione hardware";
+"display.val.software_mirror" = "Duplicazione software";
 
 /* Scheda Audio */
 "audio.output" = "Uscita";

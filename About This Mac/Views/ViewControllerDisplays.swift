@@ -158,42 +158,64 @@ enum DisplaysViewModel {
     }
     
     private static func localizeKey(_ rawKey: String) -> String {
-        switch rawKey {
-        // Display keys
-        case "Resolution": return NSLocalizedString("display.key.resolution", comment: "")
-        case "UI Looks like": return NSLocalizedString("display.key.ui_looks_like", comment: "")
-        case "Main Display": return NSLocalizedString("display.key.main_display", comment: "")
-        case "Mirror": return NSLocalizedString("display.key.mirror", comment: "")
-        case "Online": return NSLocalizedString("display.key.online", comment: "")
-        case "Rotation": return NSLocalizedString("display.key.rotation", comment: "")
-        case "Automatically Adjust Brightness": return NSLocalizedString("display.key.auto_brightness", comment: "")
-        case "Television": return NSLocalizedString("display.key.television", comment: "")
-        case "Connection Type": return NSLocalizedString("display.key.connection_type", comment: "")
-        case "Framebuffer Depth": return NSLocalizedString("display.key.framebuffer_depth", comment: "")
-        // GPU keys
-        case "Chipset Model": return NSLocalizedString("gpu.key.chipset_model", comment: "")
-        case "Type": return NSLocalizedString("gpu.key.type", comment: "")
-        case "Bus": return NSLocalizedString("gpu.key.bus", comment: "")
-        case "Total Number of Cores": return NSLocalizedString("gpu.key.cores", comment: "")
-        case "Vendor": return NSLocalizedString("gpu.key.vendor", comment: "")
-        case "Metal Support": return NSLocalizedString("gpu.key.metal", comment: "")
-        case "VRAM (Total)", "VRAM (Dynamic, Max)": return NSLocalizedString("gpu.key.vram", comment: "")
-        case "Device ID": return NSLocalizedString("gpu.key.device_id", comment: "")
-        case "Revision ID": return NSLocalizedString("gpu.key.revision_id", comment: "")
-        default: return rawKey
+            switch rawKey {
+            // Display keys
+            case "Resolution": return NSLocalizedString("display.key.resolution", comment: "")
+            case "UI Looks like": return NSLocalizedString("display.key.ui_looks_like", comment: "")
+            case "Main Display": return NSLocalizedString("display.key.main_display", comment: "")
+            case "Mirror": return NSLocalizedString("display.key.mirror", comment: "")
+            case "Mirror Status": return NSLocalizedString("display.key.mirror_status", comment: "")
+            case "Online": return NSLocalizedString("display.key.online", comment: "")
+            case "Rotation": return NSLocalizedString("display.key.rotation", comment: "")
+            case "Automatically Adjust Brightness": return NSLocalizedString("display.key.auto_brightness", comment: "")
+            case "Television": return NSLocalizedString("display.key.television", comment: "")
+            case "Connection Type": return NSLocalizedString("display.key.connection_type", comment: "")
+            case "Framebuffer Depth": return NSLocalizedString("display.key.framebuffer_depth", comment: "")
+            case "Display Serial Number": return NSLocalizedString("display.key.serial_number", comment: "")
+            case "Display Type": return NSLocalizedString("display.key.display_type", comment: "")
+            case "Adapter Type": return NSLocalizedString("display.key.adapter_type", comment: "")
+            case "Adapter Firmware Version": return NSLocalizedString("display.key.adapter_firmware", comment: "")
+            case "Ambient Brightness Enabled": return NSLocalizedString("display.key.ambient_brightness", comment: "")
+            case "True Tone": return NSLocalizedString("display.key.true_tone", comment: "")
+            case "HDR": return NSLocalizedString("display.key.hdr", comment: "")
+            case "Refresh Rate": return NSLocalizedString("display.key.refresh_rate", comment: "")
+                
+            // GPU keys
+            case "Chipset Model": return NSLocalizedString("gpu.key.chipset_model", comment: "")
+            case "Type": return NSLocalizedString("gpu.key.type", comment: "")
+            case "Bus": return NSLocalizedString("gpu.key.bus", comment: "")
+            case "Slot": return NSLocalizedString("gpu.key.slot", comment: "")
+            case "PCIe Lane Width": return NSLocalizedString("gpu.key.pcie_lane_width", comment: "")
+            case "Total Number of Cores": return NSLocalizedString("gpu.key.cores", comment: "")
+            case "Vendor": return NSLocalizedString("gpu.key.vendor", comment: "")
+            case "Metal Support": return NSLocalizedString("gpu.key.metal", comment: "")
+            case "VRAM (Total)", "VRAM (Dynamic, Max)": return NSLocalizedString("gpu.key.vram", comment: "")
+            case "Device ID": return NSLocalizedString("gpu.key.device_id", comment: "")
+            case "Revision ID": return NSLocalizedString("gpu.key.revision_id", comment: "")
+            case "ROM Revision": return NSLocalizedString("gpu.key.rom_revision", comment: "")
+            case "VBIOS Version": return NSLocalizedString("gpu.key.vbios_version", comment: "")
+            case "EFI Driver Version": return NSLocalizedString("gpu.key.efi_driver", comment: "")
+            case "Automatic Graphics Switching": return NSLocalizedString("gpu.key.auto_switching", comment: "")
+            case "GPU Ejectable": return NSLocalizedString("gpu.key.ejectable", comment: "")
+            case "gMux Version": return NSLocalizedString("gpu.key.gmux_version", comment: "")
+            default: return rawKey
+            }
         }
-    }
-    
-    private static func localizeValue(_ rawValue: String) -> String {
-        switch rawValue {
-        case "Yes": return NSLocalizedString("display.val.yes", comment: "")
-        case "No": return NSLocalizedString("display.val.no", comment: "")
-        case "Off": return NSLocalizedString("display.val.off", comment: "")
-        case "On": return NSLocalizedString("display.val.on", comment: "")
-        case "Supported": return NSLocalizedString("display.val.supported", comment: "")
-        default: return rawValue
+        
+        private static func localizeValue(_ rawValue: String) -> String {
+            switch rawValue {
+            case "Yes": return NSLocalizedString("display.val.yes", comment: "")
+            case "No": return NSLocalizedString("display.val.no", comment: "")
+            case "Off": return NSLocalizedString("display.val.off", comment: "")
+            case "On": return NSLocalizedString("display.val.on", comment: "")
+            case "Supported": return NSLocalizedString("display.val.supported", comment: "")
+            case "Built-In": return NSLocalizedString("display.val.built_in", comment: "")
+            case "External": return NSLocalizedString("display.val.external", comment: "")
+            case "Hardware Mirror": return NSLocalizedString("display.val.hardware_mirror", comment: "")
+            case "Software Mirror": return NSLocalizedString("display.val.software_mirror", comment: "")
+            default: return rawValue
+            }
         }
-    }
     
     static func openDisplaySettings() {
         let preferenceURL: URL?

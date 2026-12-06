@@ -83,6 +83,17 @@ Anchor Apple & Opus";
 "display.val.on" = "Activée";
 "display.val.supported" = "Géré";
 
+"gpu.section_title" = "Graphisme";
+"gpu.key.chipset_model" = "Jeu de composants";
+"gpu.key.type" = "Type";
+"gpu.key.bus" = "Bus";
+"gpu.key.cores" = "Nombre total de cœurs";
+"gpu.key.vendor" = "Fournisseur";
+"gpu.key.metal" = "Gestion de Metal";
+"gpu.key.vram" = "VRAM";
+"gpu.key.device_id" = "Identifiant du périphérique";
+"gpu.key.revision_id" = "Identifiant de révision";
+
 /* Onglet Audio */
 "audio.output" = "Sortie";
 "audio.input" = "Entrée";

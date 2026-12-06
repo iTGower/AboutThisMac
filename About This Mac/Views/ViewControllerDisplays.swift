@@ -22,6 +22,7 @@ struct DisplayInfo: Identifiable {
     let refreshRate: String
     let image: NSImage
     let detailedInfo: [DisplayDetailItem]
+    let gpuInfo: [DisplayDetailItem]
 }
 
 // MARK: - View Model
@@ -39,6 +40,9 @@ enum DisplaysViewModel {
         }
         
         let rawProfilerText = HCDisplay.shared.getDispInfo()
+        let fullGraphicsText = HardwareCollector.shared.getCachedFileContent(InitGlobVar.scrFilePath) ?? ""
+        let gpuDetails = parseGPUDetails(from: fullGraphicsText)
+        
         var result: [DisplayInfo] = []
         
         for (index, screen) in screens.enumerated() {
@@ -82,7 +86,8 @@ enum DisplaysViewModel {
                 resolution: resolutionString,
                 refreshRate: refreshString,
                 image: finalImage,
-                detailedInfo: details
+                detailedInfo: details,
+                gpuInfo: gpuDetails
             ))
         }
         
@@ -121,8 +126,40 @@ enum DisplaysViewModel {
         return details
     }
     
+    /// Parses general information about the graphics card (the section before "Displays:")
+    private static func parseGPUDetails(from fullText: String) -> [DisplayDetailItem] {
+        let lines = fullText.components(separatedBy: .newlines)
+        var details: [DisplayDetailItem] = []
+        
+        for line in lines {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty { continue }
+            
+            if trimmed == "Displays:" {
+                break
+            }
+            
+            if trimmed == "Graphics/Displays:" {
+                continue
+            }
+            
+            let parts = trimmed.split(separator: ":", maxSplits: 1)
+            if parts.count == 2 {
+                let rawKey = String(parts[0]).trimmingCharacters(in: .whitespaces)
+                let rawVal = String(parts[1]).trimmingCharacters(in: .whitespaces)
+                
+                let key = localizeKey(rawKey)
+                let value = localizeValue(rawVal)
+                details.append(DisplayDetailItem(key: key, value: value))
+            }
+        }
+        
+        return details
+    }
+    
     private static func localizeKey(_ rawKey: String) -> String {
         switch rawKey {
+        // Display keys
         case "Resolution": return NSLocalizedString("display.key.resolution", comment: "")
         case "UI Looks like": return NSLocalizedString("display.key.ui_looks_like", comment: "")
         case "Main Display": return NSLocalizedString("display.key.main_display", comment: "")
@@ -133,6 +170,16 @@ enum DisplaysViewModel {
         case "Television": return NSLocalizedString("display.key.television", comment: "")
         case "Connection Type": return NSLocalizedString("display.key.connection_type", comment: "")
         case "Framebuffer Depth": return NSLocalizedString("display.key.framebuffer_depth", comment: "")
+        // GPU keys
+        case "Chipset Model": return NSLocalizedString("gpu.key.chipset_model", comment: "")
+        case "Type": return NSLocalizedString("gpu.key.type", comment: "")
+        case "Bus": return NSLocalizedString("gpu.key.bus", comment: "")
+        case "Total Number of Cores": return NSLocalizedString("gpu.key.cores", comment: "")
+        case "Vendor": return NSLocalizedString("gpu.key.vendor", comment: "")
+        case "Metal Support": return NSLocalizedString("gpu.key.metal", comment: "")
+        case "VRAM (Total)", "VRAM (Dynamic, Max)": return NSLocalizedString("gpu.key.vram", comment: "")
+        case "Device ID": return NSLocalizedString("gpu.key.device_id", comment: "")
+        case "Revision ID": return NSLocalizedString("gpu.key.revision_id", comment: "")
         default: return rawKey
         }
     }
@@ -205,7 +252,7 @@ struct DisplaysView: View {
             } else {
                 carouselSection
                     .contentShape(Rectangle())
-                // Перетаскивание мышью или одним пальцем с нажатием
+                    // Перетаскивание мышью или одним пальцем с нажатием
                     .gesture(
                         DragGesture(minimumDistance: 30)
                             .onEnded { value in
@@ -364,7 +411,6 @@ struct DisplaysView: View {
         .animation(.easeIn(duration: 0.2).delay(0.25), value: isAnimated)
     }
 }
-
 // MARK: - Single Display Card + Popover
 
 private struct DisplayCardView: View {
@@ -432,7 +478,8 @@ private struct DisplayDetailsPopover: View {
     let display: DisplayInfo
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
+            // Display information
             HStack(spacing: 8) {
                 Image(nsImage: display.image)
                     .renderingMode(.template)
@@ -445,32 +492,55 @@ private struct DisplayDetailsPopover: View {
             }
             
             Divider()
-                .foregroundColor(.primary.opacity(0.2))
             
             if display.detailedInfo.isEmpty {
                 Text(NSLocalizedString("displays.no_additional_info", comment: ""))
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
             } else {
-                Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
-                    ForEach(display.detailedInfo) { item in
-                        GridRow {
-                            Text(item.key + ":")
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(.secondary)
-                                .gridColumnAlignment(.trailing)
-                            
-                            Text(item.value)
-                                .font(.system(size: 12))
-                                .foregroundColor(.primary)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .gridColumnAlignment(.leading)
-                        }
-                    }
+                detailsGrid(items: display.detailedInfo)
+            }
+            
+            // Graphics card information
+            if !display.gpuInfo.isEmpty {
+                Divider()
+                    .padding(.top, 2)
+                
+                HStack(spacing: 8) {
+                    Image(systemName: "cpu")
+                        .font(.system(size: 14, weight: .semibold))
+                        .frame(width: 20, height: 20)
+                    
+                    Text(NSLocalizedString("gpu.section_title", comment: ""))
+                        .font(.system(size: 13, weight: .bold))
                 }
+                
+                detailsGrid(items: display.gpuInfo)
             }
         }
         .padding(16)
-        .frame(minWidth: 340, maxWidth: 480)
+        .frame(minWidth: 340, maxWidth: 420)
+    }
+    
+    @ViewBuilder
+    private func detailsGrid(items: [DisplayDetailItem]) -> some View {
+        Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
+            ForEach(items) { item in
+                GridRow {
+                    Text(item.key + ":")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(.secondary)
+                        .gridColumnAlignment(.trailing)
+                    
+                    Text(item.value)
+                        .font(.system(size: 12))
+                        .foregroundColor(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .gridColumnAlignment(.leading)
+                }
+            }
+        }
     }
 }
+
+

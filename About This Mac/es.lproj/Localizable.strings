@@ -28,6 +28,11 @@
 /* Storage */
 "storage.available" = "Disponible";
 "storage.startup_disk" = "Disco de arranque";
+"storage.internal" = "Interno";
+"storage.external_usb" = "Externo";
+"storage.protocol.apple_fabric" = "Apple Fabric";
+"storage.protocol.sd_card" = "Tarjeta SD";
+"storage.protocol.disk_image" = "Imagen de disco";
 "segment.title.storage" = "Disco";
 "segment.title.storages" = "Discos";
 

@@ -10,7 +10,8 @@ import IOKit
 import DiskArbitration
 
 struct DriveItem: Identifiable, Hashable, Sendable {
-    let id: UUID
+    // Stable identity (mount point) so reloads don't replace the card view
+    let id: String
     let name: String
     let mountPoint: String
     let size: String
@@ -35,7 +36,7 @@ struct DriveItem: Identifiable, Hashable, Sendable {
     }
     
     init(
-        id: UUID = UUID(),
+        id: String? = nil,
         name: String,
         mountPoint: String,
         size: String,
@@ -48,7 +49,7 @@ struct DriveItem: Identifiable, Hashable, Sendable {
         osVersion: String? = nil,
         connectionProtocol: String = "Internal"
     ) {
-        self.id = id
+        self.id = id ?? mountPoint
         self.name = name
         self.mountPoint = mountPoint
         self.size = size
@@ -63,6 +64,9 @@ struct DriveItem: Identifiable, Hashable, Sendable {
     }
 }
 
+/// Lists the mounted volumes shown in the Storage tab (startup disk first, then internal,
+/// external and disk images) with capacity, file system, connection type and installed macOS.
+/// Also known as HCStartupDisk (see the typealias at the end of the file).
 final class HCDriveManager: ObservableObject, @unchecked Sendable {
     @MainActor @Published var drives: [DriveItem] = []
     
@@ -78,6 +82,8 @@ final class HCDriveManager: ObservableObject, @unchecked Sendable {
     nonisolated func getStartupDisk() -> String { return Self.getStartupDiskNameDirectly() }
     nonisolated func getStartupDiskInfo() -> String { return Self.getStartupDiskInfoDirectly() }
     
+    /// The startup volume's section of the cached `system_profiler SPStorageDataType` output
+    /// (used for the tooltip): from the startup disk's line up to the next blank line.
     nonisolated static func getStartupDiskInfoDirectly() -> String {
         guard let content = HardwareCollector.shared.getCachedFileContent(InitGlobVar.storagedataFilePath) else { return "" }
         let startupName = getStartupDiskNameDirectly()
@@ -120,6 +126,7 @@ final class HCDriveManager: ObservableObject, @unchecked Sendable {
                       let totalBytes = resourceValues.volumeTotalCapacity, totalBytes > 0,
                       let freeBytes = resourceValues.volumeAvailableCapacity else { continue }
                 
+                // Hide APFS helper volumes that macOS sometimes mounts under /Volumes.
                 let lowerName = rawName.lowercased()
                 if lowerName.contains("recovery") ||
                     lowerName.contains("update") ||
@@ -161,12 +168,15 @@ final class HCDriveManager: ObservableObject, @unchecked Sendable {
             let sortedDrives = foundDrives.sorted { d1, d2 in
                 if d1.isStartup { return true }
                 if d2.isStartup { return false }
-                if d1.isDiskImage != d2.isDiskImage { return !d1.isDiskImage } // Физические диски перед образами DMG
+                if d1.isDiskImage != d2.isDiskImage { return !d1.isDiskImage } // Physical disks before DMG images
                 return !d1.isExternal && d2.isExternal
             }
             
             await MainActor.run {
-                self.drives = sortedDrives
+                // Only publish real changes, so the view isn't rebuilt mid-transition
+                if self.drives != sortedDrives {
+                    self.drives = sortedDrives
+                }
             }
         }
     }
@@ -205,6 +215,8 @@ final class HCDriveManager: ObservableObject, @unchecked Sendable {
         var foundProtocol: String?
         var isDiskImage = false
         
+        // Walk up from the volume's IOMedia towards the hardware: either we reach the disk
+        // image driver (IOHDIX*) or a node that declares its "Physical Interconnect".
         while currentEntry != 0 {
             if (IOObjectConformsTo(currentEntry, "IOHDIXHDDrive") != 0) || (IOObjectConformsTo(currentEntry, "IOHDIXController") != 0) {
                 isDiskImage = true
@@ -232,15 +244,17 @@ final class HCDriveManager: ObservableObject, @unchecked Sendable {
             currentEntry = parent
         }
         
+        let diskImage = NSLocalizedString("storage.protocol.disk_image", value: "Disk Image", comment: "Connection type of a mounted disk image (DMG/ISO)")
+        
         if isDiskImage {
-            return ("Disk Image", true)
+            return (diskImage, true)
         }
         
         guard let rawProtocol = foundProtocol else { return (fallback, false) }
         
         switch rawProtocol {
         case "Apple Fabric":
-            return ("Apple Fabric", false)
+            return (NSLocalizedString("storage.protocol.apple_fabric", value: "Apple Fabric", comment: "Apple Silicon internal storage interconnect"), false)
         case "PCI-Express":
             return ("NVMe", false)
         case "USB":
@@ -250,9 +264,9 @@ final class HCDriveManager: ObservableObject, @unchecked Sendable {
         case "SATA":
             return ("SATA", false)
         case "Secure Digital":
-            return ("SD Card", false)
+            return (NSLocalizedString("storage.protocol.sd_card", value: "SD Card", comment: "Connection type of an SD card"), false)
         case "Virtual Interface":
-            return ("Disk Image", true)
+            return (diskImage, true)
         default:
             return (rawProtocol, false)
         }
@@ -277,4 +291,5 @@ final class HCDriveManager: ObservableObject, @unchecked Sendable {
         return version.isEmpty ? nil : "\(marketing) \(version)"
     }
 }
+// Older name of the class, still used by HardwareCollector, Tooltips and the Overview tab.
 typealias HCStartupDisk = HCDriveManager

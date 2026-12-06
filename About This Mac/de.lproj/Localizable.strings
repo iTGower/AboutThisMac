@@ -29,6 +29,11 @@
 /* Storage */
 "storage.available" = "Verfügbar";
 "storage.startup_disk" = "Startvolume";
+"storage.internal" = "Intern";
+"storage.external_usb" = "Extern";
+"storage.protocol.apple_fabric" = "Apple Fabric";
+"storage.protocol.sd_card" = "SD-Karte";
+"storage.protocol.disk_image" = "Disk-Image";
 "segment.title.storage" = "Festplatte";
 "segment.title.storages" = "Festplatten";
 

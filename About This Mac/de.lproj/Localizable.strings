@@ -29,6 +29,8 @@
 /* Storage */
 "storage.available" = "Verfügbar";
 "storage.startup_disk" = "Startvolume";
+"segment.title.storage" = "Festplatte";
+"segment.title.storages" = "Festplatten";
 
 /* Loading Indicator */
 "loading.data.message" = "Daten werden geladen...";

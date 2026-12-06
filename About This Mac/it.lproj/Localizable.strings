@@ -29,6 +29,8 @@
 /* Storage */
 "storage.available" = "Disponibili";
 "storage.startup_disk" = "Disco di avvio";
+"segment.title.storage" = "Disco";
+"segment.title.storages" = "Dischi";
 
 /* Loading Indicator */
 "loading.data.message" = "Caricamento dati...";

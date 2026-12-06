@@ -28,6 +28,8 @@
 /* Storage */
 "storage.available" = "Disponible";
 "storage.startup_disk" = "Disque de démarrage";
+"segment.title.storage" = "Disque";
+"segment.title.storages" = "Disques";
 
 /* Loading Indicator */
 "loading.data.message" = "Chargement des données...";

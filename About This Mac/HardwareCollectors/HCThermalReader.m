@@ -2,7 +2,7 @@
 //  HCThermalReader.m
 //  About This Mac
 //
-//  Created by iTGemini on 26.11.2026.
+//  Created by iTGemini on 06.12.2026.
 //
 
 #import "Bridge.h"

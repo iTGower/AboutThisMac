@@ -36,10 +36,22 @@ build_target() {
 
     rm -rf "$ARCHIVE_PATH" "$EXPORT_DIR" "$BG_TIFF"
 
-    echo ""
+        echo ""
     echo "=================================================================="
     echo "🚀 [1/3] Сборка архива $APP_NAME ($MACSENSE_ARCH -> [$ARCHS_FLAG])..."
     echo "=================================================================="
+    
+    SIGN_FLAGS=()
+    if [ -z "$SIGN_IDENTITY" ] || [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ]; then
+        SIGN_FLAGS=(
+            CODE_SIGN_STYLE=Manual
+            CODE_SIGN_IDENTITY=""
+            CODE_SIGNING_REQUIRED=NO
+            CODE_SIGNING_ALLOWED=NO
+            DEVELOPMENT_TEAM=""
+        )
+    fi
+
     xcodebuild archive \
       -project "$PROJECT_DIR/${APP_NAME}.xcodeproj" \
       -scheme "$SCHEME_NAME" \
@@ -48,7 +60,9 @@ build_target() {
       ARCHS="$ARCHS_FLAG" \
       ONLY_ACTIVE_ARCH=NO \
       SKIP_INSTALL=NO \
+      "${SIGN_FLAGS[@]}" \
       -quiet
+
 
     echo "📦 [2/3] Извлечение приложения и проверка параметров..."
     mkdir -p "$EXPORT_DIR"

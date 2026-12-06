@@ -9,12 +9,19 @@ import Foundation
 import AppKit
 import SwiftUI
 
+struct DisplayDetailItem: Identifiable {
+    let id = UUID()
+    let key: String
+    let value: String
+}
+
 struct DisplayInfo: Identifiable {
     let id = UUID()
     let name: String
     let resolution: String
     let refreshRate: String
     let image: NSImage
+    let detailedInfo: [DisplayDetailItem]
 }
 
 // MARK: - View Model
@@ -31,6 +38,7 @@ enum DisplaysViewModel {
             return false
         }
         
+        let rawProfilerText = HCDisplay.shared.getDispInfo()
         var result: [DisplayInfo] = []
         
         for (index, screen) in screens.enumerated() {
@@ -38,7 +46,8 @@ enum DisplaysViewModel {
                 continue
             }
             
-            var name = screen.localizedName
+            let rawName = screen.localizedName
+            var name = rawName
             let lowerName = name.lowercased()
             
             if lowerName.contains("sidecar") || lowerName.contains("ipad") {
@@ -61,20 +70,82 @@ enum DisplaysViewModel {
             
             let finalImage = displayImage(
                 for: name,
-                rawName: screen.localizedName,
+                rawName: rawName,
                 index: index,
                 hasBuiltIn: hasBuiltIn
             )
+            
+            let details = parseDetails(for: rawName, from: rawProfilerText)
             
             result.append(DisplayInfo(
                 name: name,
                 resolution: resolutionString,
                 refreshRate: refreshString,
-                image: finalImage
+                image: finalImage,
+                detailedInfo: details
             ))
         }
         
         return result
+    }
+    
+    private static func parseDetails(for displayName: String, from rawText: String) -> [DisplayDetailItem] {
+        let lines = rawText.components(separatedBy: .newlines)
+        var capturing = false
+        var details: [DisplayDetailItem] = []
+        
+        for line in lines {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty { continue }
+            
+            if trimmed.hasSuffix(":") && !trimmed.contains(": ") {
+                let sectionTitle = String(trimmed.dropLast())
+                if sectionTitle.lowercased() == displayName.lowercased() {
+                    capturing = true
+                    continue
+                } else if capturing {
+                    break
+                }
+            }
+            
+            if capturing {
+                let parts = trimmed.split(separator: ":", maxSplits: 1)
+                if parts.count == 2 {
+                    let key = localizeKey(String(parts[0]).trimmingCharacters(in: .whitespaces))
+                    let value = localizeValue(String(parts[1]).trimmingCharacters(in: .whitespaces))
+                    details.append(DisplayDetailItem(key: key, value: value))
+                }
+            }
+        }
+        
+        return details
+    }
+    
+    private static func localizeKey(_ rawKey: String) -> String {
+        switch rawKey {
+        case "Resolution": return NSLocalizedString("display.key.resolution", comment: "")
+        case "UI Looks like": return NSLocalizedString("display.key.ui_looks_like", comment: "")
+        case "Main Display": return NSLocalizedString("display.key.main_display", comment: "")
+        case "Mirror": return NSLocalizedString("display.key.mirror", comment: "")
+        case "Online": return NSLocalizedString("display.key.online", comment: "")
+        case "Rotation": return NSLocalizedString("display.key.rotation", comment: "")
+        case "Automatically Adjust Brightness": return NSLocalizedString("display.key.auto_brightness", comment: "")
+        case "Television": return NSLocalizedString("display.key.television", comment: "")
+        case "Connection Type": return NSLocalizedString("display.key.connection_type", comment: "")
+        case "Framebuffer Depth": return NSLocalizedString("display.key.framebuffer_depth", comment: "")
+        default: return rawKey
+        }
+    }
+    
+    private static func localizeValue(_ rawValue: String) -> String {
+        switch rawValue {
+        case "Yes": return NSLocalizedString("display.val.yes", comment: "")
+        case "No": return NSLocalizedString("display.val.no", comment: "")
+        case "Off": return NSLocalizedString("display.val.off", comment: "")
+        case "On": return NSLocalizedString("display.val.on", comment: "")
+        case "Supported": return NSLocalizedString("display.val.supported", comment: "")
+        default: return rawValue
+        }
     }
     
     static func openDisplaySettings() {
@@ -114,48 +185,158 @@ private func displayImage(for name: String, rawName: String, index: Int, hasBuil
     
     return NSImage(named: "Display") ?? fallbackImage
 }
-
-// MARK: - Displays View
+// MARK: - Displays View (Carousel)
 
 struct DisplaysView: View {
     @State private var displays: [DisplayInfo] = DisplaysViewModel.buildDisplayList()
+    @State private var currentIndex: Int = 0
     @State private var isAnimated = false
     
-    private let columns = [
-        GridItem(.adaptive(minimum: 200, maximum: 240), spacing: 20)
-    ]
+    // Для отслеживания свайпов трекпадом
+    @State private var scrollMonitor: Any?
+    @State private var lastSwipeTime: Date = .distantPast
     
     var body: some View {
         VStack(spacing: 0) {
-            ScrollView(.vertical, showsIndicators: false) {
-                if displays.isEmpty {
-                    emptyStateView
-                } else {
-                    LazyVGrid(columns: columns, spacing: 20) {
-                        ForEach(Array(displays.enumerated()), id: \.element.id) { index, display in
-                            DisplayCardView(
-                                display: display,
-                                index: index,
-                                isAnimated: isAnimated
-                            )
-                        }
-                    }
-                    .padding(20)
-                }
+            Spacer()
+            
+            if displays.isEmpty {
+                emptyStateView
+            } else {
+                carouselSection
+                    .contentShape(Rectangle())
+                // Перетаскивание мышью или одним пальцем с нажатием
+                    .gesture(
+                        DragGesture(minimumDistance: 30)
+                            .onEnded { value in
+                                guard displays.count > 1 else { return }
+                                if value.translation.width < -40 {
+                                    nextDisplay()
+                                } else if value.translation.width > 40 {
+                                    previousDisplay()
+                                }
+                            }
+                    )
             }
+            
+            Spacer()
             
             settingsButton
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
-            displays = DisplaysViewModel.buildDisplayList()
+            refreshDisplays()
             isAnimated = true
+            setupTrackpadSwipe()
         }
         .onDisappear {
             isAnimated = false
+            removeTrackpadSwipe()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
-            displays = DisplaysViewModel.buildDisplayList()
+            refreshDisplays()
+        }
+    }
+    
+    private func refreshDisplays() {
+        displays = DisplaysViewModel.buildDisplayList()
+        if currentIndex >= displays.count {
+            currentIndex = max(0, displays.count - 1)
+        }
+    }
+    
+    private var carouselSection: some View {
+        VStack(spacing: 16) {
+            HStack(spacing: 24) {
+                if displays.count > 1 {
+                    Button(action: previousDisplay) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundColor(currentIndex > 0 ? .primary : .secondary.opacity(0.3))
+                            .frame(width: 32, height: 32)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(currentIndex == 0)
+                }
+                
+                if displays.indices.contains(currentIndex) {
+                    DisplayCardView(
+                        display: displays[currentIndex],
+                        isAnimated: isAnimated
+                    )
+                    .id(displays[currentIndex].id)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                }
+                
+                if displays.count > 1 {
+                    Button(action: nextDisplay) {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundColor(currentIndex < displays.count - 1 ? .primary : .secondary.opacity(0.3))
+                            .frame(width: 32, height: 32)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(currentIndex >= displays.count - 1)
+                }
+            }
+            
+            if displays.count > 1 {
+                HStack(spacing: 8) {
+                    ForEach(0..<displays.count, id: \.self) { index in
+                        Circle()
+                            .fill(index == currentIndex ? Color.primary : Color.secondary.opacity(0.35))
+                            .frame(width: 6, height: 6)
+                            .onTapGesture {
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    currentIndex = index
+                                }
+                            }
+                    }
+                }
+            }
+        }
+    }
+    
+    private func previousDisplay() {
+        guard currentIndex > 0 else { return }
+        withAnimation(.easeInOut(duration: 0.2)) {
+            currentIndex -= 1
+        }
+    }
+    
+    private func nextDisplay() {
+        guard currentIndex < displays.count - 1 else { return }
+        withAnimation(.easeInOut(duration: 0.2)) {
+            currentIndex += 1
+        }
+    }
+    
+    private func setupTrackpadSwipe() {
+        guard scrollMonitor == nil else { return }
+        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
+            guard displays.count > 1 else { return event }
+            
+            if abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) && abs(event.scrollingDeltaX) > 15 {
+                let now = Date()
+                if now.timeIntervalSince(lastSwipeTime) > 0.35 {
+                    lastSwipeTime = now
+                    if event.scrollingDeltaX < 0 {
+                        nextDisplay()
+                    } else {
+                        previousDisplay()
+                    }
+                }
+            }
+            return event
+        }
+    }
+    
+    private func removeTrackpadSwipe() {
+        if let monitor = scrollMonitor {
+            NSEvent.removeMonitor(monitor)
+            scrollMonitor = nil
         }
     }
     
@@ -164,10 +345,10 @@ struct DisplaysView: View {
             Image(systemName: "display.trianglebadge.exclamationmark")
                 .font(.system(size: 48))
                 .foregroundColor(.secondary)
-            Text("No displays found")
+            Text(NSLocalizedString("displays.none", comment: "No displays detected"))
                 .font(.headline)
         }
-        .frame(maxWidth: .infinity, minHeight: 300)
+        .frame(maxWidth: .infinity, minHeight: 250)
     }
     
     private var settingsButton: some View {
@@ -184,12 +365,13 @@ struct DisplaysView: View {
     }
 }
 
-// MARK: - Single Display Card
+// MARK: - Single Display Card + Popover
 
 private struct DisplayCardView: View {
     let display: DisplayInfo
-    let index: Int
     let isAnimated: Bool
+    @State private var showPopover = false
+    @State private var isHovering = false
     
     var body: some View {
         VStack(spacing: 12) {
@@ -197,35 +379,98 @@ private struct DisplayCardView: View {
                 .renderingMode(.template)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .frame(width: 110, height: 110)
+                .frame(width: 120, height: 120)
                 .foregroundColor(.primary)
-                .padding(.top, 16)
+                .padding(.top, 20)
             
             Text(display.name)
-                .font(.system(size: 14, weight: .bold))
+                .font(.system(size: 15, weight: .bold))
                 .foregroundColor(.primary)
                 .lineLimit(1)
                 .multilineTextAlignment(.center)
+                .padding(.horizontal, 12)
             
             VStack(spacing: 4) {
                 Text(display.resolution)
                 Text(display.refreshRate)
             }
             .font(.system(size: 12, weight: .medium))
-            .foregroundColor(.primary)
-            .padding(.bottom, 16)
+            .foregroundColor(.secondary)
+            .padding(.bottom, 20)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 4)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 15))
-        .background(RoundedRectangle(cornerRadius: 15).fill(Color.black.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 15).stroke(Color.white.opacity(0.05), lineWidth: 1))
-        .shadow(color: Color.black.opacity(0.1), radius: 15, x: 0, y: 2)
-        .opacity(isAnimated ? 1 : 0)
-        .scaleEffect(isAnimated ? 1 : 0.95)
-        .animation(
-            .easeOut(duration: 0.2).delay(Double(index) * 0.02),
-            value: isAnimated
+        .frame(width: 280)
+        .padding(.vertical, 8)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .background(RoundedRectangle(cornerRadius: 16).fill(Color.black.opacity(isHovering ? 0.14 : 0.08)))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.white.opacity(isHovering ? 0.15 : 0.06), lineWidth: 1)
         )
+        .shadow(color: Color.black.opacity(0.12), radius: 15, x: 0, y: 4)
+        .scaleEffect(isHovering ? 1.01 : 1.0)
+        .animation(.easeOut(duration: 0.15), value: isHovering)
+        .onHover { hovering in
+            isHovering = hovering
+            if hovering {
+                NSCursor.pointingHand.push()
+            } else {
+                NSCursor.pop()
+            }
+        }
+        .onTapGesture {
+            showPopover.toggle()
+        }
+        .popover(isPresented: $showPopover, arrowEdge: .bottom) {
+            DisplayDetailsPopover(display: display)
+        }
+    }
+}
+
+// MARK: - Popover Content
+
+private struct DisplayDetailsPopover: View {
+    let display: DisplayInfo
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(nsImage: display.image)
+                    .renderingMode(.template)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 20, height: 20)
+                
+                Text(display.name)
+                    .font(.system(size: 13, weight: .bold))
+            }
+            
+            Divider()
+                .foregroundColor(.primary.opacity(0.2))
+            
+            if display.detailedInfo.isEmpty {
+                Text(NSLocalizedString("displays.no_additional_info", comment: ""))
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+            } else {
+                Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
+                    ForEach(display.detailedInfo) { item in
+                        GridRow {
+                            Text(item.key + ":")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(.secondary)
+                                .gridColumnAlignment(.trailing)
+                            
+                            Text(item.value)
+                                .font(.system(size: 12))
+                                .foregroundColor(.primary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .gridColumnAlignment(.leading)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .frame(minWidth: 340, maxWidth: 480)
     }
 }

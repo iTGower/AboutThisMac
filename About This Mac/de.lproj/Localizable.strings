@@ -65,6 +65,24 @@ Anchor Apple & Opus";
 "button.displays_settings" = "Monitoreinstellungen…";
 "displays.preferences" = "Monitoreinstellungen…";
 "displays.none" = "Keine Monitore erkannt";
+/* Displays Popover & Details */
+"displays.no_additional_info" = "Keine zusätzlichen Systemberichtdaten verfügbar";
+"display.key.resolution" = "Auflösung";
+"display.key.ui_looks_like" = "Sieht aus wie";
+"display.key.main_display" = "Hauptdisplay";
+"display.key.mirror" = "Synchronisiert";
+"display.key.online" = "Online";
+"display.key.rotation" = "Drehung";
+"display.key.auto_brightness" = "Helligkeit automatisch anpassen";
+"display.key.television" = "Fernseher";
+"display.key.connection_type" = "Verbindungstyp";
+"display.key.framebuffer_depth" = "Framebuffer-Tiefe";
+
+"display.val.yes" = "Ja";
+"display.val.no" = "Nein";
+"display.val.off" = "Aus";
+"display.val.on" = "Ein";
+"display.val.supported" = "Unterstützt";
 
 /* Audio tab */
 "audio.output" = "Ausgang";

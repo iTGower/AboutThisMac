@@ -65,6 +65,24 @@ Anchor Apple & Opus";
 "button.displays_settings" = "Preferenze display…";
 "displays.preferences" = "Preferenze display…";
 "displays.none" = "Nessun display rilevato";
+/* Displays Popover & Details */
+"displays.no_additional_info" = "Nessun dato aggiuntivo dal resoconto di sistema";
+"display.key.resolution" = "Risoluzione";
+"display.key.ui_looks_like" = "Aspetto interfaccia";
+"display.key.main_display" = "Monitor principale";
+"display.key.mirror" = "Duplicazione";
+"display.key.online" = "In linea";
+"display.key.rotation" = "Rotazione";
+"display.key.auto_brightness" = "Regola automaticamente la luminosità";
+"display.key.television" = "Televisore";
+"display.key.connection_type" = "Tipo di connessione";
+"display.key.framebuffer_depth" = "Profondità framebuffer";
+
+"display.val.yes" = "Sì";
+"display.val.no" = "No";
+"display.val.off" = "Disattivata";
+"display.val.on" = "Attiva";
+"display.val.supported" = "Supportata";
 
 /* Scheda Audio */
 "audio.output" = "Uscita";
@@ -86,6 +104,7 @@ Anchor Apple & Opus";
 "External Headphones" = "Cuffie esterne";
 "Mac mini Speakers" = "Altoparlanti Mac mini";
 "virtual_device" = "Dispositivo virtuale";
+
 /* --- Audio Specs & Devices --- */
 "audio.spec.transport" = "Trasporto";
 "audio.spec.driver" = "Driver";
@@ -135,7 +154,6 @@ Anchor Apple & Opus";
 "network.airdrop_supported" = "Supportato";
 "network.airdrop_unsupported" = "Non supportato";
 
-
 /* Support Bluetooth */
 "menu.window.bluetooth" = "Bluetooth";
 "segment.title.bluetooth" = "Bluetooth";
@@ -174,7 +192,6 @@ Anchor Apple & Opus";
 "bluetooth.not_found" = "Non trovato";
 "bluetooth.no_hardware_title" = "Modulo Bluetooth non trovato";
 "bluetooth.no_hardware_subtitle" = "L'adattatore è assente o disattivato nelle impostazioni del BIOS";
-
 
 /* Support Thermal */
 "segment.title.thermal" = "Sensori";

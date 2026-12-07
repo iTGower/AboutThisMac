@@ -690,7 +690,7 @@ private struct DisplayCardView: View {
                 Text(display.refreshRate)
             }
             .font(.system(size: 12, weight: .medium))
-            .foregroundColor(.secondary)
+            .foregroundColor(.primary.opacity(0.55))
             .padding(.bottom, 20)
         }
         .frame(width: 280)

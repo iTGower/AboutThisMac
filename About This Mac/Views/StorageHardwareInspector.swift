@@ -240,7 +240,7 @@ enum StorageHardwareInspector {
                 ))
             }
         } catch {
-            // diskutil недоступен
+            
         }
         
         return (hw, smart)
@@ -302,7 +302,7 @@ enum StorageHardwareInspector {
                 }
             }
         } catch {
-            // system_profiler недоступен
+            
         }
         
         return (hw, smart)

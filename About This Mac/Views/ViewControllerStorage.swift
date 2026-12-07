@@ -182,7 +182,7 @@ private struct StorageDriveCardView: View {
             return .accentColor
         }()
         
-        let formattedFS: String = {
+       /* let formattedFS: String = {
             let upper = drive.fileSystem.uppercased()
             if upper.contains("EXTENDED") || upper.contains("HFS") {
                 return "HFS+"
@@ -190,7 +190,7 @@ private struct StorageDriveCardView: View {
                 return "FAT32"
             }
             return upper
-        }()
+        }()*/
         
         VStack(spacing: 12) {
             Image(systemName: drive.symbolName)
@@ -232,12 +232,12 @@ private struct StorageDriveCardView: View {
                     .lineLimit(1)
             }
             
-            Text(formattedFS)
+           /* Text(formattedFS)
                 .font(.system(size: 10, weight: .bold))
                 .foregroundColor(.primary)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
-                .background(.quaternary, in: Capsule())
+                .background(.quaternary, in: Capsule())*/
             
             VStack(spacing: 6) {
                 ProgressView(value: min(percentValue, 1.0), total: 1.0)

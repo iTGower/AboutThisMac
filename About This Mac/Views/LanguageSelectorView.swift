@@ -173,18 +173,16 @@ struct LanguageSelectorView: View {
             UserDefaults.standard.set([selectedLanguage], forKey: "AppleLanguages")
             UserDefaults.standard.synchronize()
             
-            let task = Process()
-            task.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-            task.arguments = ["-n", Bundle.main.bundlePath]
+            let bundlePath = Bundle.main.bundlePath
+            let pid = ProcessInfo.processInfo.processIdentifier
+            let script = "while kill -0 \(pid) 2>/dev/null; do sleep 0.05; done; open \"\(bundlePath)\""
             
-            do {
-                try task.run()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    NSApplication.shared.terminate(nil)
-                }
-            } catch {
-                NSApplication.shared.terminate(nil)
-            }
+            let task = Process()
+            task.executableURL = URL(fileURLWithPath: "/bin/sh")
+            task.arguments = ["-c", script]
+            
+            try? task.run()
+            NSApplication.shared.terminate(nil)
         } else {
             onDismiss()
         }

@@ -44,7 +44,7 @@ struct StorageView: View {
                     ZStack {
                         ForEach(Array(driveManager.drives.enumerated()), id: \.element.id) { index, drive in
                             if index == currentDriveIndex {
-                                driveCard(drive: drive, index: index)
+                                StorageDriveCardView(drive: drive, isAnimated: isAnimated)
                                     .transition(.asymmetric(
                                         insertion: .move(edge: .trailing).combined(with: .opacity),
                                         removal: .move(edge: .leading).combined(with: .opacity)
@@ -55,7 +55,6 @@ struct StorageView: View {
                     .frame(width: 295)
                     .contentShape(Rectangle())
                     .gesture(
-                        // Dragging with a mouse or with one finger while pressing down
                         DragGesture(minimumDistance: 20, coordinateSpace: .local)
                             .onEnded { value in
                                 guard driveManager.drives.count > 1 else { return }
@@ -66,7 +65,6 @@ struct StorageView: View {
                                 }
                             }
                     )
-                    
                     // Right shift arrow
                     Button(action: nextDrive) {
                         Image(systemName: "chevron.right")
@@ -79,7 +77,7 @@ struct StorageView: View {
                     .disabled(currentDriveIndex == driveManager.drives.count - 1)
                 }
                 .padding(.horizontal, 8)
-                // Page indicator below the disc
+                
                 if driveManager.drives.count > 1 {
                     HStack(spacing: 6) {
                         ForEach(0..<driveManager.drives.count, id: \.self) { index in
@@ -121,17 +119,21 @@ struct StorageView: View {
     // MARK: - Navigation & Trackpad Swipe
     
     private func previousDrive() {
-        guard currentDriveIndex > 0 else { return }
+        guard currentIndexIsValid(currentDriveIndex - 1) else { return }
         withAnimation(.easeInOut(duration: 0.25)) {
             currentDriveIndex -= 1
         }
     }
     
     private func nextDrive() {
-        guard currentDriveIndex < driveManager.drives.count - 1 else { return }
+        guard currentIndexIsValid(currentDriveIndex + 1) else { return }
         withAnimation(.easeInOut(duration: 0.25)) {
             currentDriveIndex += 1
         }
+    }
+    
+    private func currentIndexIsValid(_ idx: Int) -> Bool {
+        idx >= 0 && idx < driveManager.drives.count
     }
     
     private func setupTrackpadSwipe() {
@@ -160,9 +162,18 @@ struct StorageView: View {
             scrollMonitor = nil
         }
     }
-    // Storage drive card component
-    @ViewBuilder
-    private func driveCard(drive: DriveItem, index: Int) -> some View {
+}
+// MARK: - Storage Drive Card View
+
+private struct StorageDriveCardView: View {
+    let drive: DriveItem
+    let isAnimated: Bool
+    
+    @State private var showPopover = false
+    @State private var isHovering = false
+    @State private var details: StorageHardwareDetails?
+    
+    var body: some View {
         let percentValue = Double(drive.percentage) / 100.0
         
         let tintColor: Color = {
@@ -242,21 +253,140 @@ struct StorageView: View {
         }
         .padding(.vertical, 16)
         .padding(.horizontal, 16)
-        .background(
-            .ultraThinMaterial,
-            in: RoundedRectangle(cornerRadius: 15)
-        )
-        .background(
-            RoundedRectangle(cornerRadius: 15)
-                .fill(Color.black.opacity(0.08))
-        )
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 15))
+        .background(RoundedRectangle(cornerRadius: 15).fill(Color.black.opacity(isHovering ? 0.14 : 0.08)))
         .overlay(
             RoundedRectangle(cornerRadius: 15)
-                .stroke(Color.white.opacity(0.05), lineWidth: 1)
+                .stroke(Color.white.opacity(isHovering ? 0.15 : 0.05), lineWidth: 1)
         )
         .shadow(color: Color.black.opacity(0.1), radius: 15, x: 0, y: 2)
+        .scaleEffect(isHovering ? 1.01 : (isAnimated ? 1.0 : 0.95))
         .opacity(isAnimated ? 1 : 0)
-        .scaleEffect(isAnimated ? 1 : 0.95)
+        .animation(.easeOut(duration: 0.15), value: isHovering)
+        .onHover { hovering in
+            isHovering = hovering
+            if hovering { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+        }
+        .onTapGesture {
+            if details == nil {
+                details = StorageHardwareInspector.inspect(mountPoint: drive.mountPoint)
+            }
+            showPopover.toggle()
+        }
+        .popover(isPresented: $showPopover, arrowEdge: .bottom) {
+            DriveDetailsPopover(
+                drive: drive,
+                details: details ?? StorageHardwareInspector.inspect(mountPoint: drive.mountPoint)
+            )
+        }
+    }
+}
+// MARK: - Popover Content
+
+private struct DriveDetailsPopover: View {
+    let drive: DriveItem
+    let details: StorageHardwareDetails
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: drive.symbolName)
+                    .font(.system(size: 15, weight: .semibold))
+                    .frame(width: 20, height: 20)
+                
+                Text(drive.name)
+                    .font(.system(size: 13, weight: .bold))
+            }
+            
+            Divider()
+            
+            let baseItems = buildBaseItems()
+            if baseItems.isEmpty && details.hardwareItems.isEmpty {
+                Text(NSLocalizedString("displays.no_additional_info", comment: ""))
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+            } else {
+                detailsGrid(items: baseItems + details.hardwareItems)
+            }
+            
+            if !details.smartItems.isEmpty {
+                Divider()
+                    .padding(.top, 2)
+                
+                HStack(spacing: 8) {
+                    Image(systemName: "heart.text.square")
+                        .font(.system(size: 14, weight: .semibold))
+                        .frame(width: 20, height: 20)
+                    
+                    Text(drive.connectionProtocol == "USB" || drive.connectionProtocol == "SATA" ? "S.M.A.R.T." : "NVMe SMART")
+                        .font(.system(size: 13, weight: .bold))
+                }
+                
+                detailsGrid(items: details.smartItems)
+            }
+        }
+        .padding(16)
+        .frame(minWidth: 360, maxWidth: 460)
+    }
+    
+    private func buildBaseItems() -> [StorageDetailItem] {
+        [
+            StorageDetailItem(key: NSLocalizedString("storage.key.mount_point", comment: ""), value: drive.mountPoint),
+            StorageDetailItem(key: NSLocalizedString("storage.key.protocol", comment: ""), value: drive.connectionProtocol),
+            StorageDetailItem(key: NSLocalizedString("storage.key.filesystem", comment: ""), value: drive.fileSystem)
+        ]
+    }
+    
+    @ViewBuilder
+    private func detailsGrid(items: [StorageDetailItem]) -> some View {
+        Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
+            ForEach(items) { item in
+                GridRow {
+                    Text(localizeKey(item.key) + ":")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.trailing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .gridColumnAlignment(.trailing)
+                    
+                    Text(localizeValue(item.value))
+                        .font(.system(size: 12))
+                        .foregroundColor(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .gridColumnAlignment(.leading)
+                }
+            }
+        }
+    }
+    
+    private func localizeKey(_ raw: String) -> String {
+        switch raw {
+        case "BSD Name": return NSLocalizedString("storage.key.bsd_name", comment: "")
+        case "Device Model": return NSLocalizedString("storage.key.device_model", comment: "")
+        case "Vendor": return NSLocalizedString("gpu.key.vendor", comment: "")
+        case "Bus Speed": return NSLocalizedString("storage.key.bus_speed", comment: "")
+        case "Firmware": return NSLocalizedString("storage.key.firmware", comment: "")
+        case "Serial Number": return NSLocalizedString("storage.key.serial_number", comment: "")
+        case "TRIM Support": return NSLocalizedString("storage.key.trim", comment: "")
+        case "Block Size": return NSLocalizedString("storage.key.block_size", comment: "")
+        case "SMART Status": return NSLocalizedString("storage.key.smart_status", comment: "")
+        case "Drive Life Remaining": return NSLocalizedString("storage.key.life_remaining", comment: "")
+        case "Temperature": return NSLocalizedString("storage.key.temperature", comment: "")
+        case "Data Read": return NSLocalizedString("storage.key.data_read", comment: "")
+        case "Data Written": return NSLocalizedString("storage.key.data_written", comment: "")
+        case "Power Cycles": return NSLocalizedString("storage.key.power_cycles", comment: "")
+        case "Power On Hours": return NSLocalizedString("storage.key.power_on_hours", comment: "")
+        default: return raw
+        }
+    }
+    
+    private func localizeValue(_ raw: String) -> String {
+        switch raw {
+        case "Yes": return NSLocalizedString("display.val.yes", comment: "")
+        case "No": return NSLocalizedString("display.val.no", comment: "")
+        case "Verified": return NSLocalizedString("storage.val.verified", comment: "")
+        default: return raw
+        }
     }
 }
 

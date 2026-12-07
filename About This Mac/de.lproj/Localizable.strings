@@ -37,6 +37,28 @@
 "segment.title.storage" = "Festplatte";
 "segment.title.storages" = "Festplatten";
 
+/* Storage Popover & SMART Details */
+"storage.key.mount_point" = "Mount-Point";
+"storage.key.protocol" = "Protokoll";
+"storage.key.filesystem" = "Dateisystem";
+"storage.key.bsd_name" = "BSD-Name";
+"storage.key.device_model" = "Gerätemodell";
+"storage.key.bus_speed" = "Bus-Geschwindigkeit";
+"storage.key.firmware" = "Firmware";
+"storage.key.trim" = "TRIM-Unterstützung";
+"storage.key.block_size" = "Blockgröße";
+"storage.key.smart_status" = "SMART-Status";
+"storage.key.life_remaining" = "Verbleibende Lebensdauer";
+"storage.key.temperature" = "Temperatur";
+"storage.key.data_read" = "Gelesene Daten";
+"storage.key.data_written" = "Geschriebene Daten";
+"storage.key.power_cycles" = "Einschaltzyklen";
+"storage.key.power_on_hours" = "Betriebsstunden";
+"storage.val.verified" = "Überprüft";
+"storage.key.serial_number" = "Seriennummer";
+"storage.key.medium_type" = "Medientyp";
+"storage.key.location" = "Standort";
+
 /* Loading Indicator */
 "loading.data.message" = "Daten werden geladen...";
 
@@ -121,6 +143,21 @@ Anchor Apple & Opus";
 "display.val.external" = "Extern";
 "display.val.hardware_mirror" = "Hardware-Synchronisation";
 "display.val.software_mirror" = "Software-Synchronisation";
+
+/* Sidecar & Extended Hardware Info */
+"display.key.virtual_device" = "Virtuelles Gerät";
+"display.key.physical_size" = "Physische Größe";
+"display.key.color_profile" = "Farbprofil";
+"display.key.edr_headroom" = "EDR- / HDR-Spielraum";
+"display.key.edid_ids" = "Hersteller- / Modell-ID";
+"display.key.transport" = "Übertragungsschnittstelle";
+"display.key.color_depth" = "Farbtiefe & Signal";
+
+/* VRR & Manufacture Date */
+"display.key.vrr" = "VRR / Adaptive Sync";
+"display.key.manufactured" = "Herstellungsdatum";
+"display.val.week_short" = "KW";
+"display.val.mm" = "mm";
 
 /* Audio tab */
 "audio.output" = "Ausgang";

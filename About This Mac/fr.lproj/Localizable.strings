@@ -36,6 +36,28 @@
 "segment.title.storage" = "Disque";
 "segment.title.storages" = "Disques";
 
+/* Storage Popover & SMART Details */
+"storage.key.mount_point" = "Point de montage";
+"storage.key.protocol" = "Protocole";
+"storage.key.filesystem" = "Système de fichiers";
+"storage.key.bsd_name" = "Nom BSD";
+"storage.key.device_model" = "Modèle de périphérique";
+"storage.key.bus_speed" = "Vitesse du bus";
+"storage.key.firmware" = "Programme interne";
+"storage.key.trim" = "Prise en charge TRIM";
+"storage.key.block_size" = "Taille de bloc";
+"storage.key.smart_status" = "État SMART";
+"storage.key.life_remaining" = "Durée de vie restante";
+"storage.key.temperature" = "Température";
+"storage.key.data_read" = "Données lues";
+"storage.key.data_written" = "Données écrites";
+"storage.key.power_cycles" = "Cycles d'alimentation";
+"storage.key.power_on_hours" = "Heures de fonctionnement";
+"storage.val.verified" = "Vérifié";
+"storage.key.serial_number" = "Numéro de série";
+"storage.key.medium_type" = "Type de support";
+"storage.key.location" = "Emplacement";
+
 /* Loading Indicator */
 "loading.data.message" = "Chargement des données...";
 
@@ -120,6 +142,21 @@ Anchor Apple & Opus";
 "display.val.external" = "Externe";
 "display.val.hardware_mirror" = "Recopie matérielle";
 "display.val.software_mirror" = "Recopie logicielle";
+
+/* Sidecar & Extended Hardware Info */
+"display.key.virtual_device" = "Appareil virtuel";
+"display.key.physical_size" = "Taille physique";
+"display.key.color_profile" = "Profil colorimétrique";
+"display.key.edr_headroom" = "Marge dynamique EDR / HDR";
+"display.key.edid_ids" = "ID fabricant / modèle";
+"display.key.transport" = "Interface de transport";
+"display.key.color_depth" = "Profondeur de couleur et signal";
+
+/* VRR & Manufacture Date */
+"display.key.vrr" = "VRR / Adaptive Sync";
+"display.key.manufactured" = "Date de fabrication";
+"display.val.week_short" = "sem.";
+"display.val.mm" = "mm";
 
 /* Onglet Audio */
 "audio.output" = "Sortie";

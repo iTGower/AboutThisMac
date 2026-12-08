@@ -58,6 +58,9 @@
 "storage.key.serial_number" = "Numero di serie";
 "storage.key.medium_type" = "Tipo di supporto";
 "storage.key.location" = "Posizione";
+"storage.eject" = "Espelli";
+"storage.eject_error_title" = "Impossibile espellere “%@”";
+"common.ok" = "OK";
 
 /* Loading Indicator */
 "loading.data.message" = "Caricamento dati...";

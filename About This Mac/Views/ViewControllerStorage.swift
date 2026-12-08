@@ -171,7 +171,29 @@ private struct StorageDriveCardView: View {
     
     @State private var showPopover = false
     @State private var isHovering = false
+    @State private var isEjecting = false
+    @State private var isEjectHovering = false
+    @State private var ejectErrorMessage: String?
     @State private var details: StorageHardwareDetails?
+    
+    private var canEject: Bool {
+        guard !drive.isStartup else { return false }
+        let proto = drive.connectionProtocol.lowercased()
+        let ejectableKeywords = [
+            // Протоколы
+            "usb", "thunderbolt", "sd", "firewire",
+            "disk image",      // English
+            "образ диска",     // Russian
+            "image",           // "Disk Image" / "Image disque"
+            "image disque",    // French
+            "imagen de disco", // Spanish
+            "immagine disco",  // Italian
+            "image-datei",     // German
+            "festplattenimage" // German
+        ]
+        return ejectableKeywords.contains { proto.contains($0) }
+    }
+
     
     var body: some View {
         let percentValue = Double(drive.percentage) / 100.0
@@ -258,6 +280,41 @@ private struct StorageDriveCardView: View {
             RoundedRectangle(cornerRadius: 15)
                 .stroke(Color.white.opacity(isHovering ? 0.15 : 0.05), lineWidth: 1)
         )
+        .overlay(alignment: .topTrailing) {
+            if canEject {
+                Button(action: ejectDrive) {
+                    Group {
+                        if isEjecting {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Image(systemName: "eject.fill")
+                                .font(.system(size: 12, weight: .bold))
+                        }
+                    }
+                    .foregroundColor(isEjectHovering ? .black : .primary.opacity(0.75))
+                    .frame(width: 28, height: 28)
+                    .background(
+                        Circle()
+                            .fill(isEjectHovering ? Color.white.opacity(0.92) : Color.white.opacity(0.08))
+                    )
+                    .overlay(
+                        Circle()
+                            .stroke(Color.white.opacity(isEjectHovering ? 1.0 : 0.15), lineWidth: 1)
+                    )
+                    .shadow(color: isEjectHovering ? Color.white.opacity(0.6) : .clear, radius: 8, x: 0, y: 0)
+                    .scaleEffect(isEjectHovering ? 1.1 : 1.0)
+                    .animation(.easeOut(duration: 0.15), value: isEjectHovering)
+                }
+                .buttonStyle(.plain)
+                .help(NSLocalizedString("storage.eject", comment: ""))
+                .disabled(isEjecting)
+                .onHover { hovering in
+                    isEjectHovering = hovering
+                }
+                .padding(12)
+            }
+        }
         .shadow(color: Color.black.opacity(0.1), radius: 15, x: 0, y: 2)
         .scaleEffect(isHovering ? 1.01 : (isAnimated ? 1.0 : 0.95))
         .opacity(isAnimated ? 1 : 0)
@@ -277,6 +334,33 @@ private struct StorageDriveCardView: View {
                 drive: drive,
                 details: details ?? StorageHardwareInspector.inspect(mountPoint: drive.mountPoint)
             )
+        }
+        .alert(
+            String(format: NSLocalizedString("storage.eject_error_title", comment: ""), drive.name),
+            isPresented: Binding(
+                get: { ejectErrorMessage != nil },
+                set: { if !$0 { ejectErrorMessage = nil } }
+            )
+        ) {
+            Button(NSLocalizedString("common.ok", comment: ""), role: .cancel) {
+                ejectErrorMessage = nil
+            }
+        } message: {
+            Text(ejectErrorMessage ?? "")
+        }
+    }
+    
+    private func ejectDrive() {
+        isEjecting = true
+        Task {
+            do {
+                try await StorageHardwareInspector.ejectVolume(at: drive.mountPoint)
+                isEjecting = false
+                HCDriveManager.shared.reloadDrives()
+            } catch {
+                isEjecting = false
+                ejectErrorMessage = error.localizedDescription
+            }
         }
     }
 }

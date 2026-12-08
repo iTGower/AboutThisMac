@@ -57,6 +57,9 @@
 "storage.key.serial_number" = "Número de serie";
 "storage.key.medium_type" = "Tipo de soporte";
 "storage.key.location" = "Ubicación";
+"storage.eject" = "Expulsar";
+"storage.eject_error_title" = "No se ha podido expulsar «%@»";
+"common.ok" = "Aceptar";
 
 /* Loading Indicator */
 "loading.data.message" = "Cargando datos...";

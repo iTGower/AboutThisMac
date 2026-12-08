@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import AppKit
 import IOKit
 import IOKit.storage
 import DiskArbitration
@@ -22,6 +23,32 @@ struct StorageHardwareDetails: Sendable {
 }
 
 enum StorageHardwareInspector {
+    
+    static func ejectVolume(at mountPoint: String) async throws {
+        let url = URL(fileURLWithPath: mountPoint)
+        try await Task.detached(priority: .userInitiated) {
+            try NSWorkspace.shared.unmountAndEjectDevice(at: url)
+        }.value
+    }
+    
+    static func isEjectable(mountPoint: String) -> Bool {
+        guard let session = DASessionCreate(kCFAllocatorDefault) else { return false }
+        let url = URL(fileURLWithPath: mountPoint) as CFURL
+        guard let disk = DADiskCreateFromVolumePath(kCFAllocatorDefault, session, url),
+              let desc = DADiskCopyDescription(disk) as? [String: Any] else {
+            return false
+        }
+        
+        if let ejectable = desc[kDADiskDescriptionMediaEjectableKey as String] as? Bool, ejectable {
+            return true
+        }
+        
+        if let isInternal = desc[kDADiskDescriptionDeviceInternalKey as String] as? Bool, !isInternal {
+            return true
+        }
+        
+        return false
+    }
     
     static func inspect(mountPoint: String) -> StorageHardwareDetails {
         var hwItems: [StorageDetailItem] = []
@@ -91,6 +118,7 @@ enum StorageHardwareInspector {
         
         return StorageHardwareDetails(hardwareItems: hwItems, smartItems: smartItems)
     }
+    
     private struct StorageTreeData {
         var deviceModel: String?
         var vendorName: String?
@@ -191,6 +219,7 @@ enum StorageHardwareInspector {
         default: return "USB"
         }
     }
+    
     // MARK: - Sandbox-Safe SMART & NVMe Bus Reader
     
     private static func readDiskutilPhysicalInfo(bsdName: String) -> (hw: [StorageDetailItem], smart: [StorageDetailItem]) {
@@ -224,14 +253,12 @@ enum StorageHardwareInspector {
             if let smartStatus = plist["SMARTStatus"] as? String, !smartStatus.isEmpty, smartStatus != "Not Supported" {
                 smart.append(StorageDetailItem(key: "SMART Status", value: smartStatus))
             }
-            
             if let isSSD = plist["SolidState"] as? Bool {
                 hw.append(StorageDetailItem(
                     key: Locale.current.language.languageCode?.identifier == "ru" ? "Тип носителя" : "Medium Type",
                     value: isSSD ? "SSD (Solid State)" : "HDD"
                 ))
             }
-            
             if let isInternal = plist["Internal"] as? Bool {
                 let valKey = isInternal ? "display.val.built_in" : "display.val.external"
                 hw.append(StorageDetailItem(
@@ -240,12 +267,9 @@ enum StorageHardwareInspector {
                 ))
             }
         } catch {
-            
         }
-        
         return (hw, smart)
     }
-    
     private static func readNVMeProfilerDetails(
         forModel model: String,
         existingHW: [StorageDetailItem],
@@ -253,26 +277,21 @@ enum StorageHardwareInspector {
     ) -> (hw: [StorageDetailItem], smart: [StorageDetailItem]) {
         var hw: [StorageDetailItem] = []
         var smart: [StorageDetailItem] = []
-        
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
         process.arguments = ["SPNVMeDataType", "-json"]
         process.environment = ["LC_ALL": "C"]
-        
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
-        
         do {
             try process.run()
             let data = pipe.fileHandleForReading.readDataToEndOfFile()
             process.waitUntilExit()
-            
             guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let controllers = root["SPNVMeDataType"] as? [[String: Any]] else {
                 return (hw, smart)
             }
-            
             for ctrl in controllers {
                 let items = ctrl["_items"] as? [[String: Any]] ?? []
                 for dev in items {
@@ -280,12 +299,10 @@ enum StorageHardwareInspector {
                     guard devModel.localizedCaseInsensitiveContains(model) || model.localizedCaseInsensitiveContains(devModel) else {
                         continue
                     }
-                    
                     if !existingHW.contains(where: { $0.key == "TRIM Support" }),
                        let trim = dev["spnvme_trim_support"] as? String {
                         hw.append(StorageDetailItem(key: "TRIM Support", value: trim))
                     }
-                    
                     if !existingHW.contains(where: { $0.key == "Bus Speed" }) {
                         let speed = dev["spnvme_linkspeed"] as? String
                         let width = dev["spnvme_linkwidth"] as? String
@@ -295,16 +312,13 @@ enum StorageHardwareInspector {
                             hw.append(StorageDetailItem(key: "Bus Speed", value: s))
                         }
                     }
-                    
                     if existingSMART.isEmpty, let status = dev["smart_status"] as? String {
                         smart.append(StorageDetailItem(key: "SMART Status", value: status))
                     }
                 }
             }
         } catch {
-            
         }
-        
         return (hw, smart)
     }
 }

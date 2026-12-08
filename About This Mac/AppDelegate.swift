@@ -6,6 +6,7 @@
 import Cocoa
 import Foundation
 import SwiftUI
+
 @main
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
@@ -154,13 +155,27 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
     
     @objc @IBAction func showBluetooth(_ sender: Any) {
-            AppState.shared.selectedSection = .bluetooth
-            bringMainWindowToFront()
-        }
+        AppState.shared.selectedSection = .bluetooth
+        bringMainWindowToFront()
+    }
     
     @objc @IBAction func showThermal(_ sender: Any) {
         AppState.shared.selectedSection = .thermal
         bringMainWindowToFront()
+    }
+    
+    // MARK: - Carousel Menu Actions -----------------------------------------
+    
+    @objc func selectPreviousCarouselItem(_ sender: Any?) {
+        NotificationCenter.default.post(name: .carouselPreviousItem, object: nil)
+    }
+    
+    @objc func selectNextCarouselItem(_ sender: Any?) {
+        NotificationCenter.default.post(name: .carouselNextItem, object: nil)
+    }
+    
+    @objc func toggleCarouselItemDetails(_ sender: Any?) {
+        NotificationCenter.default.post(name: .toggleActiveCarouselPopover, object: nil)
     }
     
     private func bringMainWindowToFront() {
@@ -199,6 +214,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if menuItem.action == #selector(showNetwork(_:)) {
             return true
         }
+        
+        let section = AppState.shared.selectedSection
+        if menuItem.action == #selector(selectPreviousCarouselItem(_:)) ||
+           menuItem.action == #selector(selectNextCarouselItem(_:)) {
+            return section == .displays || section == .storage
+        }
+        if menuItem.action == #selector(toggleCarouselItemDetails(_:)) {
+            return section == .storage
+        }
+        
         return true
     }
     
@@ -310,37 +335,66 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         audioItem.target = self
         windowMenu.addItem(audioItem)
         
-        let networkItem = NSMenuItem(
-            title: NSLocalizedString("menu.window.network", comment: "Network"),
-            action: #selector(showNetwork(_:)),
-            keyEquivalent: "5"
-        )
-        networkItem.target = self
-        windowMenu.addItem(networkItem)
-        
         let thermalItem = NSMenuItem(
             title: NSLocalizedString("menu.window.thermal", comment: "Thermal"),
             action: #selector(showThermal(_:)),
-            keyEquivalent: "6"
+            keyEquivalent: "5"
         )
         thermalItem.target = self
         windowMenu.addItem(thermalItem)
         
+        let networkItem = NSMenuItem(
+            title: NSLocalizedString("menu.window.network", comment: "Network"),
+            action: #selector(showNetwork(_:)),
+            keyEquivalent: "6"
+        )
+        networkItem.target = self
+        windowMenu.addItem(networkItem)
+        
         let bluetoothItem = NSMenuItem(
-                    title: NSLocalizedString("menu.window.bluetooth", comment: "Bluetooth"),
-                    action: #selector(showBluetooth(_:)),
-                    keyEquivalent: "7"
-                )
-                bluetoothItem.target = self
-                windowMenu.addItem(bluetoothItem)
-                
-                let supportItem = NSMenuItem(
-                    title: NSLocalizedString("menu.window.support", comment: "Support"),
-                    action: #selector(showHelp(_:)),
-                    keyEquivalent: "8"
-                )
-                supportItem.target = self
-                windowMenu.addItem(supportItem)
+            title: NSLocalizedString("menu.window.bluetooth", comment: "Bluetooth"),
+            action: #selector(showBluetooth(_:)),
+            keyEquivalent: "7"
+        )
+        bluetoothItem.target = self
+        windowMenu.addItem(bluetoothItem)
+        
+        let supportItem = NSMenuItem(
+            title: NSLocalizedString("menu.window.support", comment: "Support"),
+            action: #selector(showHelp(_:)),
+            keyEquivalent: "8"
+        )
+        supportItem.target = self
+        windowMenu.addItem(supportItem)
+        
+        windowMenu.addItem(.separator())
+        
+        let prevItem = NSMenuItem(
+            title: NSLocalizedString("menu.window.previous_item", value: "Предыдущее устройство", comment: "Previous carousel item"),
+            action: #selector(selectPreviousCarouselItem(_:)),
+            keyEquivalent: String(UnicodeScalar(NSLeftArrowFunctionKey)!)
+        )
+        prevItem.keyEquivalentModifierMask = [.option]
+        prevItem.target = self
+        windowMenu.addItem(prevItem)
+        
+        let nextItem = NSMenuItem(
+            title: NSLocalizedString("menu.window.next_item", value: "Следующее устройство", comment: "Next carousel item"),
+            action: #selector(selectNextCarouselItem(_:)),
+            keyEquivalent: String(UnicodeScalar(NSRightArrowFunctionKey)!)
+        )
+        nextItem.keyEquivalentModifierMask = [.option]
+        nextItem.target = self
+        windowMenu.addItem(nextItem)
+        
+        let detailsItem = NSMenuItem(
+            title: NSLocalizedString("menu.window.item_details", value: "Сведения об устройстве", comment: "Toggle carousel item details"),
+            action: #selector(toggleCarouselItemDetails(_:)),
+            keyEquivalent: "\r"
+        )
+        detailsItem.keyEquivalentModifierMask = [.option]
+        detailsItem.target = self
+        windowMenu.addItem(detailsItem)
         
         windowMenu.addItem(.separator())
         windowMenu.addItem(NSMenuItem(

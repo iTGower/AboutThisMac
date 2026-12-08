@@ -2,8 +2,9 @@
 //  DriveDetailsPopover.swift
 //  About This Mac
 //
-//  Created by iTGemini on 08.11.2026.
+//  Created by iTGemini on 08.12.2026.
 //
+
 
 import AppKit
 import SwiftUI
@@ -220,3 +221,4 @@ struct DriveDetailsPopover: View {
         }
     }
 }
+

@@ -131,11 +131,22 @@ struct StorageDriveCardView: View {
             isHovering = hovering
         }
         .pointerStyle(.link)
+        .help(NSLocalizedString("storage.card_tooltip", value: "Нажмите или ⌥↵ для подробностей", comment: "Storage card details tooltip"))
         .onTapGesture {
             showPopover.toggle()
         }
         .popover(isPresented: $showPopover, arrowEdge: .bottom) {
             DriveDetailsPopover(drive: drive, cachedDetails: $cachedDetails)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .toggleCarouselItemPopover)) { notification in
+            if let targetID = notification.object as? AnyHashable, targetID == AnyHashable(drive.id) {
+                showPopover.toggle()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .closeCarouselItemPopover)) { _ in
+            if showPopover {
+                showPopover = false
+            }
         }
         .alert(
             String(format: NSLocalizedString("storage.eject_error_title", comment: ""), drive.name),
@@ -201,6 +212,3 @@ private struct EjectButton: View {
         .onHover { isHovering = $0 }
     }
 }
-
-
-

@@ -2,7 +2,7 @@
 //  StorageHardwareInspector.swift
 //  About This Mac
 //
-//  Created by iTGemini on 07.12.2026.
+//  Created by iTGemini on 08.12.2026.
 //
 
 import Foundation
@@ -455,4 +455,5 @@ extension StorageHardwareInspector {
         }
     }
 }
+
 

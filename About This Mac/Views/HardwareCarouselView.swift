@@ -8,6 +8,14 @@
 import AppKit
 import SwiftUI
 
+extension Notification.Name {
+    static let toggleCarouselItemPopover = Notification.Name("toggleCarouselItemPopover")
+    static let toggleActiveCarouselPopover = Notification.Name("toggleActiveCarouselPopover")
+    static let closeCarouselItemPopover = Notification.Name("closeCarouselItemPopover")
+    static let carouselPreviousItem = Notification.Name("carouselPreviousItem")
+    static let carouselNextItem = Notification.Name("carouselNextItem")
+}
+
 struct HardwareCarouselView<Item: Identifiable, Content: View>: View {
     let items: [Item]
     @Binding var currentIndex: Int
@@ -16,21 +24,28 @@ struct HardwareCarouselView<Item: Identifiable, Content: View>: View {
     var horizontalSpacing: CGFloat = 16
     var chevronSize: CGFloat = 16
     var alwaysShowChevrons: Bool = true
+    var wrapAround: Bool = true
     var transition: AnyTransition = .asymmetric(
         insertion: .move(edge: .trailing).combined(with: .opacity),
         removal: .move(edge: .leading).combined(with: .opacity)
     )
+    var onSelect: ((Item) -> Void)? = nil
     
     @ViewBuilder let content: (Item) -> Content
     
-    @State private var scrollMonitor: Any?
+    @State private var eventMonitor: Any?
     @State private var lastSwipeTime: Date = .distantPast
     
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: horizontalSpacing) {
                 if alwaysShowChevrons || items.count > 1 {
-                    chevronButton("chevron.left", enabled: currentIndex > 0, action: previousItem)
+                    chevronButton(
+                        "chevron.left",
+                        enabled: wrapAround ? items.count > 1 : currentIndex > 0,
+                        tooltip: NSLocalizedString("carousel.previous.tooltip", value: "Предыдущий (⌥←)", comment: "Previous item tooltip"),
+                        action: previousItem
+                    )
                 }
                 
                 ZStack {
@@ -56,7 +71,12 @@ struct HardwareCarouselView<Item: Identifiable, Content: View>: View {
                 )
                 
                 if alwaysShowChevrons || items.count > 1 {
-                    chevronButton("chevron.right", enabled: currentIndex < items.count - 1, action: nextItem)
+                    chevronButton(
+                        "chevron.right",
+                        enabled: wrapAround ? items.count > 1 : currentIndex < items.count - 1,
+                        tooltip: NSLocalizedString("carousel.next.tooltip", value: "Следующий (⌥→)", comment: "Next item tooltip"),
+                        action: nextItem
+                    )
                 }
             }
             .padding(.horizontal, 8)
@@ -69,6 +89,7 @@ struct HardwareCarouselView<Item: Identifiable, Content: View>: View {
                             .frame(width: 5, height: 5)
                             .contentShape(Rectangle())
                             .onTapGesture {
+                                NotificationCenter.default.post(name: .closeCarouselItemPopover, object: nil)
                                 withAnimation(.easeInOut(duration: 0.25)) {
                                     currentIndex = index
                                 }
@@ -80,10 +101,19 @@ struct HardwareCarouselView<Item: Identifiable, Content: View>: View {
             }
         }
         .onAppear {
-            setupTrackpadSwipe()
+            setupEventMonitors()
         }
         .onDisappear {
-            removeTrackpadSwipe()
+            removeEventMonitors()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .carouselPreviousItem)) { _ in
+            previousItem()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .carouselNextItem)) { _ in
+            nextItem()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .toggleActiveCarouselPopover)) { _ in
+            triggerCurrentItemSelection()
         }
         .onChange(of: items.count) { _, newCount in
             if currentIndex >= newCount {
@@ -96,7 +126,7 @@ struct HardwareCarouselView<Item: Identifiable, Content: View>: View {
     
     // MARK: - Navigation
     
-    private func chevronButton(_ systemName: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+    private func chevronButton(_ systemName: String, enabled: Bool, tooltip: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: chevronSize, weight: .bold))
@@ -106,48 +136,119 @@ struct HardwareCarouselView<Item: Identifiable, Content: View>: View {
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
+        .help(tooltip)
     }
     
     private func previousItem() {
-        guard currentIndex > 0 else { return }
-        withAnimation(.easeInOut(duration: 0.25)) {
-            currentIndex -= 1
+        guard items.count > 1 else { return }
+        NotificationCenter.default.post(name: .closeCarouselItemPopover, object: nil)
+        if currentIndex > 0 {
+            withAnimation(.easeInOut(duration: 0.25)) {
+                currentIndex -= 1
+            }
+        } else if wrapAround {
+            withAnimation(.easeInOut(duration: 0.25)) {
+                currentIndex = items.count - 1
+            }
         }
     }
     
     private func nextItem() {
-        guard currentIndex < items.count - 1 else { return }
-        withAnimation(.easeInOut(duration: 0.25)) {
-            currentIndex += 1
+        guard items.count > 1 else { return }
+        NotificationCenter.default.post(name: .closeCarouselItemPopover, object: nil)
+        if currentIndex < items.count - 1 {
+            withAnimation(.easeInOut(duration: 0.25)) {
+                currentIndex += 1
+            }
+        } else if wrapAround {
+            withAnimation(.easeInOut(duration: 0.25)) {
+                currentIndex = 0
+            }
         }
     }
     
-    // MARK: - Trackpad Two-Finger Swipe
+    private func triggerCurrentItemSelection() {
+        guard items.indices.contains(currentIndex) else { return }
+        let selectedItem = items[currentIndex]
+        if let onSelect {
+            onSelect(selectedItem)
+        } else {
+            NotificationCenter.default.post(
+                name: .toggleCarouselItemPopover,
+                object: AnyHashable(selectedItem.id)
+            )
+        }
+    }
     
-    private func setupTrackpadSwipe() {
-        guard scrollMonitor == nil else { return }
-        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
-            guard items.count > 1 else { return event }
-            
-            if abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) && abs(event.scrollingDeltaX) > 15 {
-                let now = Date()
-                if now.timeIntervalSince(lastSwipeTime) > 0.35 {
-                    lastSwipeTime = now
-                    if event.scrollingDeltaX < 0 {
-                        nextItem()
-                    } else {
-                        previousItem()
-                    }
+    // MARK: - Trackpad & Keyboard Events
+    
+    private func setupEventMonitors() {
+        guard eventMonitor == nil else { return }
+        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .keyDown]) { event in
+            switch event.type {
+            case .scrollWheel:
+                handleScrollWheel(event)
+                return event
+            case .keyDown:
+                return handleKeyDown(event) ? nil : event
+            default:
+                return event
+            }
+        }
+    }
+    
+    private func handleScrollWheel(_ event: NSEvent) {
+        guard items.count > 1 else { return }
+        
+        if abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) && abs(event.scrollingDeltaX) > 15 {
+            let now = Date()
+            if now.timeIntervalSince(lastSwipeTime) > 0.35 {
+                lastSwipeTime = now
+                if event.scrollingDeltaX < 0 {
+                    nextItem()
+                } else {
+                    previousItem()
                 }
             }
-            return event
         }
     }
     
-    private func removeTrackpadSwipe() {
-        if let monitor = scrollMonitor {
+    private func handleKeyDown(_ event: NSEvent) -> Bool {
+        if let firstResponder = NSApp.keyWindow?.firstResponder, firstResponder is NSTextView {
+            return false
+        }
+        
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let relevantModifiers = modifiers.subtracting([.numericPad, .function])
+        
+        guard relevantModifiers == .option else {
+            return false
+        }
+        
+        switch event.keyCode {
+        case 123: // Option + Стрелка влево
+            guard items.count > 1 else { return false }
+            previousItem()
+            return true
+        case 124: // Option + Стрелка вправо
+            guard items.count > 1 else { return false }
+            nextItem()
+            return true
+        case 36, 76: // Option + Return / Enter
+            if items.indices.contains(currentIndex) {
+                triggerCurrentItemSelection()
+                return true
+            }
+            return false
+        default:
+            return false
+        }
+    }
+    
+    private func removeEventMonitors() {
+        if let monitor = eventMonitor {
             NSEvent.removeMonitor(monitor)
-            scrollMonitor = nil
+            eventMonitor = nil
         }
     }
 }

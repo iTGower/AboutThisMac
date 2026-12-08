@@ -2,8 +2,9 @@
 //  AudioDeviceManager.swift
 //  About This Mac
 //
-//  Created by iTGemini on 14.09.2026.
+//  Created by iTGemini on 08.12.2026.
 //
+
 
 import Foundation
 import CoreAudio
@@ -562,3 +563,4 @@ class AudioDeviceManager: ObservableObject {
         _ = AudioObjectSetPropertyData(AudioObjectID(kAudioObjectSystemObject), &propertyAddress, 0, nil, dataSize, &deviceID)
     }
 }
+

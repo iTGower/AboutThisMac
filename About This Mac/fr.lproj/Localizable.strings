@@ -165,6 +165,14 @@ Anchor Apple & Opus";
 "display.val.week_short" = "sem.";
 "display.val.mm" = "mm";
 
+/* Carousel & Keyboard Navigation */
+"menu.window.previous_item" = "Appareil précédent";
+"menu.window.next_item" = "Appareil suivant";
+"menu.window.item_details" = "Informations sur l’appareil";
+"carousel.previous_tooltip" = "Précédent (⌥←)";
+"carousel.next_tooltip" = "Suivant (⌥→)";
+"storage.card_tooltip" = "Cliquez ou appuyez sur ⌥↵ pour les détails";
+
 /* Onglet Audio */
 "audio.output" = "Sortie";
 "audio.input" = "Entrée";

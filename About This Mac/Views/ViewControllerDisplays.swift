@@ -17,7 +17,7 @@ struct DisplayDetailItem: Identifiable {
 }
 
 struct DisplayInfo: Identifiable {
-    let id = UUID()
+    let id: CGDirectDisplayID
     let name: String
     let resolution: String
     let refreshRate: String
@@ -90,6 +90,7 @@ enum DisplaysViewModel {
             details.append(contentsOf: extraDetails)
             
             result.append(DisplayInfo(
+                id: displayID,
                 name: name,
                 resolution: resolutionString,
                 refreshRate: refreshString,
@@ -141,7 +142,7 @@ enum DisplaysViewModel {
             let ppi = hypot(pxW, pxH) / diagInches
             
             let mmUnit = NSLocalizedString("display.val.mm", comment: "")
-            let sizeValue = String(format: "%.0f × %.0f %@ (%.1f\", %.0f PPI)", sizeMM.width, sizeMM.height, mmUnit, diagInches, ppi)
+            let sizeValue = String(format: "%.0f Ч %.0f %@ (%.1f\", %.0f PPI)", sizeMM.width, sizeMM.height, mmUnit, diagInches, ppi)
             
             extra.append(DisplayDetailItem(
                 key: NSLocalizedString("display.key.physical_size", comment: ""),
@@ -520,6 +521,7 @@ private func displayImage(for name: String, rawName: String, index: Int, hasBuil
     }
     return NSImage(named: "Display") ?? fallbackImage
 }
+
 // MARK: - SwiftUI Views
 
 struct DisplaysView: View {
@@ -540,7 +542,8 @@ struct DisplaysView: View {
                     horizontalSpacing: 24,
                     chevronSize: 20,
                     alwaysShowChevrons: false,
-                    transition: .opacity.combined(with: .scale(scale: 0.96))
+                    transition: .opacity.combined(with: .scale(scale: 0.96)),
+                    onSelect: { _ in }
                 ) { display in
                     DisplayCardView(display: display, isAnimated: isAnimated)
                 }
@@ -590,6 +593,7 @@ struct DisplaysView: View {
         .animation(.easeIn(duration: 0.2).delay(0.25), value: isAnimated)
     }
 }
+
 private struct DisplayCardView: View {
     let display: DisplayInfo
     let isAnimated: Bool
@@ -637,6 +641,11 @@ private struct DisplayCardView: View {
         .onTapGesture { showPopover.toggle() }
         .popover(isPresented: $showPopover, arrowEdge: .bottom) {
             DisplayDetailsPopover(display: display)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .closeCarouselItemPopover)) { _ in
+            if showPopover {
+                showPopover = false
+            }
         }
     }
 }
@@ -700,4 +709,3 @@ private struct DisplayDetailsPopover: View {
         }
     }
 }
-

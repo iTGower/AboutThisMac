@@ -6,7 +6,9 @@
 //
 
 import Foundation
+import AppKit
 import IOKit
+import SwiftUI
 import DiskArbitration
 
 struct DriveItem: Identifiable, Hashable, Sendable {
@@ -72,9 +74,30 @@ final class HCDriveManager: ObservableObject, @unchecked Sendable {
     
     nonisolated static let shared = HCDriveManager()
     
+    private var mountObservers: [NSObjectProtocol] = []
+    
     init() {
-        Task {
-            await reloadDrives()
+        Task { @MainActor in
+            reloadDrives()
+        }
+        setupVolumeObservers()
+    }
+    
+    private func setupVolumeObservers() {
+        let center = NSWorkspace.shared.notificationCenter
+        let notifications: [NSNotification.Name] = [
+            NSWorkspace.didMountNotification,
+            NSWorkspace.didUnmountNotification,
+            NSWorkspace.didRenameVolumeNotification
+        ]
+        
+        for name in notifications {
+            let observer = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    self?.reloadDrives()
+                }
+            }
+            mountObservers.append(observer)
         }
     }
     

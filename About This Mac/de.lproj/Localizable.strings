@@ -61,6 +61,10 @@
 "storage.eject" = "Auswerfen";
 "storage.eject_error_title" = "„%@“ konnte nicht ausgeworfen werden";
 "common.ok" = "OK";
+"storage.efi.mount" = "EFI aktivieren";
+"storage.efi.unmount" = "EFI deaktivieren";
+"storage.efi.open_finder" = "Im Finder anzeigen";
+"storage.val.bytes" = "Byte";
 
 /* Loading Indicator */
 "loading.data.message" = "Daten werden geladen...";

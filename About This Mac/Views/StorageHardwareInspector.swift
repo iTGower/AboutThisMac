@@ -118,7 +118,6 @@ enum StorageHardwareInspector {
         
         return StorageHardwareDetails(hardwareItems: hwItems, smartItems: smartItems)
     }
-    
     private struct StorageTreeData {
         var deviceModel: String?
         var vendorName: String?
@@ -255,14 +254,14 @@ enum StorageHardwareInspector {
             }
             if let isSSD = plist["SolidState"] as? Bool {
                 hw.append(StorageDetailItem(
-                    key: Locale.current.language.languageCode?.identifier == "ru" ? "Тип носителя" : "Medium Type",
+                    key: "Medium Type",
                     value: isSSD ? "SSD (Solid State)" : "HDD"
                 ))
             }
             if let isInternal = plist["Internal"] as? Bool {
                 let valKey = isInternal ? "display.val.built_in" : "display.val.external"
                 hw.append(StorageDetailItem(
-                    key: Locale.current.language.languageCode?.identifier == "ru" ? "Расположение" : "Location",
+                    key: "Location",
                     value: NSLocalizedString(valKey, comment: "")
                 ))
             }
@@ -270,6 +269,7 @@ enum StorageHardwareInspector {
         }
         return (hw, smart)
     }
+    
     private static func readNVMeProfilerDetails(
         forModel model: String,
         existingHW: [StorageDetailItem],
@@ -322,3 +322,137 @@ enum StorageHardwareInspector {
         return (hw, smart)
     }
 }
+// MARK: - EFI Partition Management
+
+struct EFIPartitionInfo: Sendable {
+    let bsdName: String      // Например, "disk0s1"
+    let mountPoint: String?  // Например, "/Volumes/EFI" или nil, если не примонтирован
+    var isMounted: Bool { mountPoint != nil && !(mountPoint?.isEmpty ?? true) }
+}
+
+extension StorageHardwareInspector {
+    
+    /// Finds the EFI partition on the same physical disk where the specified volume is located
+    static func findEFIPartition(forMountPoint mountPoint: String) -> EFIPartitionInfo? {
+        guard let session = DASessionCreate(kCFAllocatorDefault),
+              let disk = DADiskCreateFromVolumePath(kCFAllocatorDefault, session, URL(fileURLWithPath: mountPoint) as CFURL),
+              let bsdPtr = DADiskGetBSDName(disk) else {
+            return nil
+        }
+        
+        let volumeBSD = String(cString: bsdPtr)
+        guard let physicalDisk = resolvePhysicalWholeDisk(for: volumeBSD),
+              let listData = runDiskutil(["list", "-plist", physicalDisk]),
+              let plist = try? PropertyListSerialization.propertyList(from: listData, format: nil) as? [String: Any],
+              let disksAndPartitions = plist["AllDisksAndPartitions"] as? [[String: Any]] else {
+            return nil
+        }
+        
+        for diskEntry in disksAndPartitions {
+            guard let partitions = diskEntry["Partitions"] as? [[String: Any]] else { continue }
+            for part in partitions {
+                let content = (part["Content"] as? String) ?? ""
+                if content == "EFI", let efiBSD = part["DeviceIdentifier"] as? String {
+                    let currentMount = getMountPoint(forBSDName: efiBSD)
+                    return EFIPartitionInfo(bsdName: efiBSD, mountPoint: currentMount)
+                }
+            }
+        }
+        
+        return nil
+    }
+    
+    /// Mounts the EFI partition via a system password / Touch ID prompt
+    static func mountEFI(bsdName: String) async throws {
+        guard bsdName.range(of: #"^disk\d+s\d+$"#, options: .regularExpression) != nil else {
+            throw NSError(domain: "EFIError", code: 1, userInfo: [NSLocalizedDescriptionKey: "Invalid BSD identifier"])
+        }
+        
+        try await Task.detached(priority: .userInitiated) {
+            let scriptSource = "do shell script \"/usr/sbin/diskutil mount \(bsdName)\" with administrator privileges"
+            var errorDict: NSDictionary?
+            guard let script = NSAppleScript(source: scriptSource) else {
+                throw NSError(domain: "EFIError", code: 2, userInfo: [NSLocalizedDescriptionKey: "Failed to initialize AppleScript"])
+            }
+            
+            let result = script.executeAndReturnError(&errorDict)
+            if result.descriptorType == 0, let err = errorDict {
+                if let errNum = err[NSAppleScript.errorNumber] as? Int, errNum == -128 {
+                    throw CancellationError()
+                }
+                let message = (err[NSAppleScript.errorMessage] as? String) ?? "Failed to mount EFI"
+                throw NSError(domain: "EFIError", code: 3, userInfo: [NSLocalizedDescriptionKey: message])
+            }
+        }.value
+    }
+    
+    /// Unmounts the EFI partition without prompting for a password
+    static func unmountEFI(bsdName: String) async throws {
+        try await Task.detached(priority: .userInitiated) {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/sbin/diskutil")
+            process.arguments = ["unmount", bsdName]
+            
+            let errPipe = Pipe()
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = errPipe
+            
+            try process.run()
+            let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
+            
+            if process.terminationStatus != 0 {
+                let errMsg = String(data: errData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "Failed to unmount EFI"
+                throw NSError(domain: "EFIError", code: 4, userInfo: [NSLocalizedDescriptionKey: errMsg])
+            }
+        }.value
+    }
+    
+    // MARK: - Private EFI Helpers
+    
+    private static func resolvePhysicalWholeDisk(for bsdName: String) -> String? {
+        guard let data = runDiskutil(["info", "-plist", bsdName]),
+              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else {
+            return nil
+        }
+        if let stores = plist["APFSPhysicalStores"] as? [[String: Any]],
+           let store = stores.first?["APFSPhysicalStore"] as? String,
+           let range = store.range(of: #"^disk\d+"#, options: .regularExpression) {
+            return String(store[range])
+        }
+        if let parent = plist["ParentWholeDisk"] as? String {
+            return parent
+        }
+        if let range = bsdName.range(of: #"^disk\d+"#, options: .regularExpression) {
+            return String(bsdName[range])
+        }
+        return nil
+    }
+    
+    private static func getMountPoint(forBSDName bsdName: String) -> String? {
+        guard let data = runDiskutil(["info", "-plist", bsdName]),
+              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              let mount = plist["MountPoint"] as? String, !mount.isEmpty else {
+            return nil
+        }
+        return mount
+    }
+    
+    private static func runDiskutil(_ arguments: [String]) -> Data? {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/sbin/diskutil")
+        process.arguments = arguments
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = FileHandle.nullDevice
+        do {
+            try process.run()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
+            return process.terminationStatus == 0 ? data : nil
+        } catch {
+            return nil
+        }
+    }
+}
+

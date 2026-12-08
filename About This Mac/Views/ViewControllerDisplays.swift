@@ -148,6 +148,7 @@ enum DisplaysViewModel {
                 value: sizeValue
             ))
         }
+        
         let colorSpace = CGDisplayCopyColorSpace(displayID)
         if let profileName = colorSpace.name as String? {
             let cleanProfile = profileName
@@ -519,13 +520,12 @@ private func displayImage(for name: String, rawName: String, index: Int, hasBuil
     }
     return NSImage(named: "Display") ?? fallbackImage
 }
+// MARK: - SwiftUI Views
 
 struct DisplaysView: View {
     @State private var displays: [DisplayInfo] = DisplaysViewModel.buildDisplayList()
     @State private var currentIndex: Int = 0
     @State private var isAnimated = false
-    @State private var scrollMonitor: Any?
-    @State private var lastSwipeTime: Date = .distantPast
     
     var body: some View {
         VStack(spacing: 0) {
@@ -533,16 +533,17 @@ struct DisplaysView: View {
             if displays.isEmpty {
                 emptyStateView
             } else {
-                carouselSection
-                    .contentShape(Rectangle())
-                    .gesture(
-                        DragGesture(minimumDistance: 30)
-                            .onEnded { value in
-                                guard displays.count > 1 else { return }
-                                if value.translation.width < -40 { nextDisplay() }
-                                else if value.translation.width > 40 { previousDisplay() }
-                            }
-                    )
+                HardwareCarouselView(
+                    items: displays,
+                    currentIndex: $currentIndex,
+                    cardWidth: 280,
+                    horizontalSpacing: 24,
+                    chevronSize: 20,
+                    alwaysShowChevrons: false,
+                    transition: .opacity.combined(with: .scale(scale: 0.96))
+                ) { display in
+                    DisplayCardView(display: display, isAnimated: isAnimated)
+                }
             }
             Spacer()
             settingsButton
@@ -551,11 +552,9 @@ struct DisplaysView: View {
         .onAppear {
             refreshDisplays()
             isAnimated = true
-            setupTrackpadSwipe()
         }
         .onDisappear {
             isAnimated = false
-            removeTrackpadSwipe()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
             refreshDisplays()
@@ -565,83 +564,8 @@ struct DisplaysView: View {
     private func refreshDisplays() {
         HCDisplay.shared.reset()
         displays = DisplaysViewModel.buildDisplayList()
-        if currentIndex >= displays.count { currentIndex = max(0, displays.count - 1) }
     }
     
-    private var carouselSection: some View {
-        VStack(spacing: 16) {
-            HStack(spacing: 24) {
-                if displays.count > 1 {
-                    Button(action: previousDisplay) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 20, weight: .semibold))
-                            .foregroundColor(currentIndex > 0 ? .primary : .secondary.opacity(0.3))
-                            .frame(width: 32, height: 32)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(currentIndex == 0)
-                }
-                if displays.indices.contains(currentIndex) {
-                    DisplayCardView(display: displays[currentIndex], isAnimated: isAnimated)
-                        .id(displays[currentIndex].id)
-                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
-                }
-                if displays.count > 1 {
-                    Button(action: nextDisplay) {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 20, weight: .semibold))
-                            .foregroundColor(currentIndex < displays.count - 1 ? .primary : .secondary.opacity(0.3))
-                            .frame(width: 32, height: 32)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(currentIndex >= displays.count - 1)
-                }
-            }
-            if displays.count > 1 {
-                HStack(spacing: 8) {
-                    ForEach(0..<displays.count, id: \.self) { index in
-                        Circle()
-                            .fill(index == currentIndex ? Color.primary : Color.secondary.opacity(0.35))
-                            .frame(width: 6, height: 6)
-                            .onTapGesture {
-                                withAnimation(.easeInOut(duration: 0.2)) { currentIndex = index }
-                            }
-                    }
-                }
-            }
-        }
-    }
-    
-    private func previousDisplay() {
-        guard currentIndex > 0 else { return }
-        withAnimation(.easeInOut(duration: 0.2)) { currentIndex -= 1 }
-    }
-    private func nextDisplay() {
-        guard currentIndex < displays.count - 1 else { return }
-        withAnimation(.easeInOut(duration: 0.2)) { currentIndex += 1 }
-    }
-    private func setupTrackpadSwipe() {
-        guard scrollMonitor == nil else { return }
-        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
-            guard displays.count > 1 else { return event }
-            if abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) && abs(event.scrollingDeltaX) > 15 {
-                let now = Date()
-                if now.timeIntervalSince(lastSwipeTime) > 0.35 {
-                    lastSwipeTime = now
-                    if event.scrollingDeltaX < 0 { nextDisplay() } else { previousDisplay() }
-                }
-            }
-            return event
-        }
-    }
-    private func removeTrackpadSwipe() {
-        if let monitor = scrollMonitor {
-            NSEvent.removeMonitor(monitor)
-            scrollMonitor = nil
-        }
-    }
     private var emptyStateView: some View {
         VStack(spacing: 12) {
             Image(systemName: "display.trianglebadge.exclamationmark")
@@ -652,6 +576,7 @@ struct DisplaysView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 250)
     }
+    
     private var settingsButton: some View {
         Button(action: { DisplaysViewModel.openDisplaySettings() }) {
             Text(NSLocalizedString("button.displays_settings", comment: "Displays Settings button"))
@@ -670,6 +595,7 @@ private struct DisplayCardView: View {
     let isAnimated: Bool
     @State private var showPopover = false
     @State private var isHovering = false
+    
     var body: some View {
         VStack(spacing: 12) {
             Image(nsImage: display.image)
@@ -714,8 +640,10 @@ private struct DisplayCardView: View {
         }
     }
 }
+
 private struct DisplayDetailsPopover: View {
     let display: DisplayInfo
+    
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
@@ -750,6 +678,7 @@ private struct DisplayDetailsPopover: View {
         .padding(16)
         .frame(minWidth: 360, maxWidth: 460)
     }
+    
     @ViewBuilder
     private func detailsGrid(items: [DisplayDetailItem]) -> some View {
         Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
@@ -771,3 +700,4 @@ private struct DisplayDetailsPopover: View {
         }
     }
 }
+

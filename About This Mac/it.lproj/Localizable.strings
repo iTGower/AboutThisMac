@@ -61,6 +61,10 @@
 "storage.eject" = "Espelli";
 "storage.eject_error_title" = "Impossibile espellere “%@”";
 "common.ok" = "OK";
+"storage.efi.mount" = "Attiva EFI";
+"storage.efi.unmount" = "Disattiva EFI";
+"storage.efi.open_finder" = "Mostra nel Finder";
+"storage.val.bytes" = "byte";
 
 /* Loading Indicator */
 "loading.data.message" = "Caricamento dati...";

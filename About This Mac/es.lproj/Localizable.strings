@@ -60,6 +60,10 @@
 "storage.eject" = "Expulsar";
 "storage.eject_error_title" = "No se ha podido expulsar «%@»";
 "common.ok" = "Aceptar";
+"storage.efi.mount" = "Montar EFI";
+"storage.efi.unmount" = "Desmontar EFI";
+"storage.efi.open_finder" = "Mostrar en el Finder";
+"storage.val.bytes" = "bytes";
 
 /* Loading Indicator */
 "loading.data.message" = "Cargando datos...";

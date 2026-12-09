@@ -2,6 +2,12 @@
 
 **English** | [Русский](README.ru.md)
 
+![macOS](https://img.shields.io/badge/macOS-15.0%2B-blue)
+![Architecture](https://img.shields.io/badge/arch-arm64%20%7C%20x86__64-lightgrey)
+![Swift](https://img.shields.io/badge/Swift-6-orange)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Build Status](https://github.com/iTGower/AboutThisMac/actions/workflows/build.yml/badge.svg)](https://github.com/iTGower/AboutThisMac/actions/workflows/build.yml)
+
 
 **Your Mac. At a glance.**
 

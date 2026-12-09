@@ -1,0 +1,18 @@
+changelog:
+  categories:
+    - title: 🚀 Новые функции (New Features)
+      labels:
+        - enhancement
+        - feature
+    - title: 🐛 Исправления ошибок (Bug Fixes)
+      labels:
+        - bug
+    - title: ♻️ Улучшения и рефакторинг (Improvements)
+      labels:
+        - refactor
+    - title: 🌐 Локализация (Localization)
+      labels:
+        - localization
+    - title: 🛠 Прочие изменения (Other Changes)
+      labels:
+        - "*"

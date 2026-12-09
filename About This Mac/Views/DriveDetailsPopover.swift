@@ -5,7 +5,6 @@
 //  Created by iTGemini on 08.12.2026.
 //
 
-
 import AppKit
 import SwiftUI
 
@@ -14,10 +13,7 @@ import SwiftUI
 struct DriveDetailsPopover: View {
     let drive: DriveItem
     @Binding var cachedDetails: StorageHardwareDetails?
-    
-    @State private var efiInfo: EFIPartitionInfo?
-    @State private var isProcessingEFI = false
-    @State private var efiError: String?
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -59,69 +55,27 @@ struct DriveDetailsPopover: View {
                         .foregroundColor(.secondary)
                 }
             }
-            
-            // EFI partition control block (shown only if the disk contains an EFI partition)
-            if let efi = efiInfo {
-                Divider()
-                    .padding(.top, 2)
-                
-                HStack(spacing: 8) {
-                    Image(systemName: "internaldrive.fill")
-                        .font(.system(size: 12))
-                        .foregroundColor(.secondary)
-                    
-                    Text("EFI (\(efi.bsdName))")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(.secondary)
-                    
-                    Spacer()
-                    
-                    if efi.isMounted, let mountPath = efi.mountPoint {
-                        Button {
-                            NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: mountPath)
-                        } label: {
-                            Image(systemName: "folder")
-                                .font(.system(size: 12))
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .help(NSLocalizedString("storage.efi.open_finder", comment: ""))
-                    }
-                    
-                    Button(action: { toggleEFI(efi) }) {
-                        HStack(spacing: 4) {
-                            if isProcessingEFI {
-                                ProgressView()
-                                    .controlSize(.mini)
-                            }
-                            Text(NSLocalizedString(efi.isMounted ? "storage.efi.unmount" : "storage.efi.mount", comment: ""))
-                                .font(.system(size: 11, weight: .medium))
-                        }
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(isProcessingEFI)
+
+            Divider()
+                .padding(.top, 2)
+
+            HStack {
+                Spacer()
+                Button(action: openDiskUtility) {
+                    Label(
+                        NSLocalizedString("storage.open_disk_utility", value: "Open Disk Utility…", comment: ""),
+                        systemImage: "wrench.and.screwdriver"
+                    )
+                    .font(.system(size: 11, weight: .medium))
                 }
-                
-                if let efiError {
-                    Text(efiError)
-                        .font(.system(size: 11))
-                        .foregroundColor(.red)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
         }
         .padding(16)
         .frame(minWidth: 340, maxWidth: 420)
         .task {
             let mountPoint = drive.mountPoint
-            
-            // Checking for the presence of an EFI partition on this disk
-            let foundEFI = await Task.detached(priority: .userInitiated) {
-                StorageHardwareInspector.findEFIPartition(forMountPoint: mountPoint)
-            }.value
-            efiInfo = foundEFI
-            
             guard cachedDetails == nil else { return }
             let details = await Task.detached(priority: .userInitiated) {
                 StorageHardwareInspector.inspect(mountPoint: mountPoint)
@@ -129,29 +83,16 @@ struct DriveDetailsPopover: View {
             cachedDetails = details
         }
     }
-    
-    private func toggleEFI(_ currentEFI: EFIPartitionInfo) {
-        guard !isProcessingEFI else { return }
-        isProcessingEFI = true
-        efiError = nil
-        let mountPoint = drive.mountPoint
-        
-        Task {
-            do {
-                if currentEFI.isMounted {
-                    try await StorageHardwareInspector.unmountEFI(bsdName: currentEFI.bsdName)
-                } else {
-                    try await StorageHardwareInspector.mountEFI(bsdName: currentEFI.bsdName)
-                }
-                efiInfo = await Task.detached(priority: .userInitiated) {
-                    StorageHardwareInspector.findEFIPartition(forMountPoint: mountPoint)
-                }.value
-            } catch is CancellationError {
-            } catch {
-                efiError = error.localizedDescription
-            }
-            isProcessingEFI = false
+
+    private func openDiskUtility() {
+        dismiss()
+        let bundleID = "com.apple.DiskUtility"
+        if let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
+            NSWorkspace.shared.openApplication(at: appURL, configuration: NSWorkspace.OpenConfiguration())
+            return
         }
+        let fallbackURL = URL(fileURLWithPath: "/System/Applications/Utilities/Disk Utility.app")
+        NSWorkspace.shared.openApplication(at: fallbackURL, configuration: NSWorkspace.OpenConfiguration())
     }
 
     private var baseItems: [StorageDetailItem] {
@@ -182,9 +123,9 @@ struct DriveDetailsPopover: View {
             }
         }
     }
-    
+
     // MARK: - Localization Helpers
-    
+
     private func localizeKey(_ raw: String) -> String {
         switch raw {
         case "BSD Name": return NSLocalizedString("storage.key.bsd_name", comment: "")
@@ -221,4 +162,3 @@ struct DriveDetailsPopover: View {
         }
     }
 }
-

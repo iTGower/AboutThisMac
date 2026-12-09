@@ -226,11 +226,11 @@ struct HardwareCarouselView<Item: Identifiable, Content: View>: View {
         }
         
         switch event.keyCode {
-        case 123: // Option + Стрелка влево
+        case 123: // Option + Left arrow
             guard items.count > 1 else { return false }
             previousItem()
             return true
-        case 124: // Option + Стрелка вправо
+        case 124: // Option + Right arrow
             guard items.count > 1 else { return false }
             nextItem()
             return true

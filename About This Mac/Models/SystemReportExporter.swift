@@ -1,181 +1,141 @@
 import AppKit
+import Combine
 import Foundation
 import UniformTypeIdentifiers
 
 enum ReportExportFormat: String, CaseIterable, Identifiable {
-    case markdown = "md"
-    case json = "json"
-    case text = "txt"
-
+    case markdown = "md", json = "json", text = "txt"
     var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .markdown: return "Markdown (.md)"
-        case .json: return "JSON (.json)"
-        case .text: return "Plain Text (.txt)"
-        }
-    }
-
-    var contentType: UTType {
-        switch self {
-        case .markdown: return UTType(filenameExtension: "md") ?? .plainText
-        case .json: return .json
-        case .text: return .plainText
-        }
-    }
+    var label: String { self == .markdown ? "Markdown (.md)" : (self == .json ? "JSON (.json)" : "Plain Text (.txt)") }
+    var contentType: UTType { self == .json ? .json : (self == .markdown ? (UTType(filenameExtension: "md") ?? .plainText) : .plainText) }
 }
 
 @MainActor
 final class ReportExportAccessoryController: NSObject {
-    let containerView: NSView
-    private let formatPopup: NSPopUpButton
-    private let redactCheckbox: NSButton
+    let containerView = NSView(frame: NSRect(x: 0, y: 0, width: 420, height: 64))
+    private let formatPopup = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let redactCheckbox = NSButton(checkboxWithTitle: NSLocalizedString("report.redact_sensitive", value: "Скрыть серийные номера, MAC и IP", comment: ""), target: nil, action: nil)
     private weak var savePanel: NSSavePanel?
-
-    var selectedFormat: ReportExportFormat {
-        ReportExportFormat.allCases[max(0, formatPopup.indexOfSelectedItem)]
-    }
-
-    var shouldRedact: Bool {
-        redactCheckbox.state == .on
-    }
+    var selectedFormat: ReportExportFormat { ReportExportFormat.allCases[max(0, formatPopup.indexOfSelectedItem)] }
+    var shouldRedact: Bool { redactCheckbox.state == .on }
 
     init(savePanel: NSSavePanel) {
-        self.savePanel = savePanel
-        self.containerView = NSView(frame: NSRect(x: 0, y: 0, width: 420, height: 64))
-        self.formatPopup = NSPopUpButton(frame: .zero, pullsDown: false)
-        self.redactCheckbox = NSButton(checkboxWithTitle: NSLocalizedString("report.redact_sensitive", value: "Скрыть серийные номера, MAC и IP", comment: ""), target: nil, action: nil)
-        super.init()
-
+        self.savePanel = savePanel; super.init()
         for fmt in ReportExportFormat.allCases { formatPopup.addItem(withTitle: fmt.label) }
-        formatPopup.target = self
-        formatPopup.action = #selector(formatChanged)
-        redactCheckbox.state = .on
-
-        let label = NSTextField(labelWithString: NSLocalizedString("report.format_label", value: "Формат отчёта:", comment: ""))
-        label.font = .systemFont(ofSize: 12, weight: .medium)
-
-        let row1 = NSStackView(views: [label, formatPopup])
-        row1.orientation = .horizontal
-        row1.spacing = 8
-
-        let stack = NSStackView(views: [row1, redactCheckbox])
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 8
-        stack.translatesAutoresizingMaskIntoConstraints = false
-
-        containerView.addSubview(stack)
-        NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: 14),
-            stack.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: -14),
-            stack.centerYAnchor.constraint(equalTo: containerView.centerYAnchor)
-        ])
+        formatPopup.target = self; formatPopup.action = #selector(formatChanged); redactCheckbox.state = .on
+        let lbl = NSTextField(labelWithString: NSLocalizedString("report.format_label", value: "Формат отчёта:", comment: ""))
+        lbl.font = .systemFont(ofSize: 12, weight: .medium)
+        let r1 = NSStackView(views: [lbl, formatPopup]); r1.orientation = .horizontal; r1.spacing = 8
+        let st = NSStackView(views: [r1, redactCheckbox]); st.orientation = .vertical; st.alignment = .leading; st.spacing = 8
+        st.translatesAutoresizingMaskIntoConstraints = false; containerView.addSubview(st)
+        NSLayoutConstraint.activate([st.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: 14), st.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: -14), st.centerYAnchor.constraint(equalTo: containerView.centerYAnchor)])
     }
-
     @objc private func formatChanged() {
-        guard let panel = savePanel else { return }
-        let fmt = selectedFormat
-        panel.allowedContentTypes = [fmt.contentType]
-        let baseName = (panel.nameFieldStringValue as NSString).deletingPathExtension
-        if !baseName.isEmpty { panel.nameFieldStringValue = "\(baseName).\(fmt.rawValue)" }
+        guard let panel = savePanel else { return }; let fmt = selectedFormat; panel.allowedContentTypes = [fmt.contentType]
+        let base = (panel.nameFieldStringValue as NSString).deletingPathExtension
+        if !base.isEmpty { panel.nameFieldStringValue = "\(base).\(fmt.rawValue)" }
     }
 }
 
 enum SystemReportExporter {
     @MainActor
     static func presentSavePanel(parentWindow: NSWindow? = nil) {
-        let panel = NSSavePanel()
-        let df = DateFormatter()
-        df.dateFormat = "yyyy-MM-dd_HH-mm"
+        let panel = NSSavePanel(); let df = DateFormatter(); df.dateFormat = "yyyy-MM-dd_HH-mm"
         panel.nameFieldStringValue = "AboutThisMac-Report-\(df.string(from: Date())).md"
-        panel.allowedContentTypes = [ReportExportFormat.markdown.contentType]
-        panel.canCreateDirectories = true
-
-        let accessory = ReportExportAccessoryController(savePanel: panel)
-        panel.accessoryView = accessory.containerView
-
-        let handle: (NSApplication.ModalResponse) -> Void = { resp in
-            guard resp == .OK, let url = panel.url else { return }
-            let fmt = accessory.selectedFormat
-            let redact = accessory.shouldRedact
-            Task.detached(priority: .userInitiated) {
-                let content = generateReport(format: fmt, redact: redact)
-                try? content.write(to: url, atomically: true, encoding: .utf8)
-            }
+        panel.allowedContentTypes = [ReportExportFormat.markdown.contentType]; panel.canCreateDirectories = true
+        let acc = ReportExportAccessoryController(savePanel: panel); panel.accessoryView = acc.containerView
+        let done: (NSApplication.ModalResponse) -> Void = { r in
+            guard r == .OK, let url = panel.url else { return }
+            let fmt = acc.selectedFormat; let red = acc.shouldRedact
+            Task.detached(priority: .userInitiated) { try? generateReport(format: fmt, redact: red).write(to: url, atomically: true, encoding: .utf8) }
         }
-
-        if let win = parentWindow ?? NSApp.keyWindow {
-            panel.beginSheetModal(for: win, completionHandler: handle)
-        } else {
-            handle(panel.runModal())
-        }
+        if let w = parentWindow ?? NSApp.keyWindow { panel.beginSheetModal(for: w, completionHandler: done) } else { done(panel.runModal()) }
     }
 
     nonisolated static func generateReport(format: ReportExportFormat, redact: Bool) -> String {
         let osVer = ProcessInfo.processInfo.operatingSystemVersionString
-        let host = Host.current().localizedName ?? "Mac"
+        let host = redact ? "Mac-Redacted" : (Host.current().localizedName ?? "Mac")
         let hwModel = sysctlString("hw.model") ?? "Unknown"
         let chip = sysctlString("machdep.cpu.brand_string") ?? hwModel
+        let cores = ProcessInfo.processInfo.processorCount
         let ramGB = Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824.0
-        let serialRaw = ioregSerial() ?? "N/A"
-        let serial = redact ? maskSerial(serialRaw) : serialRaw
+        let serial = redact ? maskSerial(ioregSerial() ?? "N/A") : (ioregSerial() ?? "N/A")
+        let generatedAt = ISO8601DateFormatter().string(from: Date())
+        let displays = collectDisplays(); let audio = collectAudio(); let bt = collectBluetooth()
+        let network = collectNetwork(redact: redact); let storage = collectStorage()
+        let buses = StorageHardwareInspector.collectOpticalAndThunderbolt()
 
-        let df = ISO8601DateFormatter()
-        let generatedAt = df.string(from: Date())
-
-        switch format {
-        case .json:
-            let dict: [String: Any] = [
-                "generated_at": generatedAt,
-                "redacted": redact,
-                "system": [
-                    "host_name": redact ? "Mac-Redacted" : host,
-                    "os_version": osVer,
-                    "model_identifier": hwModel,
-                    "processor": chip,
-                    "memory_gb": round(ramGB * 10) / 10,
-                    "serial_number": serial
-                ]
-            ]
-            if let data = try? JSONSerialization.data(withJSONObject: dict, options: [.prettyPrinted, .sortedKeys]),
-               let str = String(data: data, encoding: .utf8) {
-                return str
-            }
+        if format == .json {
+            let dict: [String: Any] = ["generated_at": generatedAt, "redacted": redact, "system": ["host_name": host, "os_version": osVer, "model_identifier": hwModel, "processor": "\(chip) (\(cores) cores)", "memory_gb": round(ramGB * 10) / 10, "serial_number": serial], "displays": displays, "audio": audio, "bluetooth": bt, "network": network, "storage_volumes": storage, "thunderbolt_buses": buses.tb.map { ["name": $0.name, "speed": $0.speed ?? "—"] }, "optical_drives": buses.optical.map { ["name": $0.name, "interconnect": $0.interconnect] }]
+            if let d = try? JSONSerialization.data(withJSONObject: dict, options: [.prettyPrinted, .sortedKeys]), let s = String(data: d, encoding: .utf8) { return s }
             return "{}"
-
-        case .text:
-            return """
-            About This Mac — System Report
-            Generated: \(generatedAt)
-            ----------------------------------------
-            Computer Name: \(redact ? "Mac-Redacted" : host)
-            macOS: \(osVer)
-            Model Identifier: \(hwModel)
-            Processor: \(chip)
-            Memory: \(String(format: "%.1f GB", ramGB))
-            Serial Number: \(serial)
-            """
-
-        case .markdown:
-            return """
-            # About This Mac — System Report
-            - **Generated:** `\(generatedAt)`
-            - **Privacy Redaction:** `\(redact ? "Enabled" : "Disabled")`
-
-            ## Hardware & OS
-
-            | Parameter | Value |
-            | --- | --- |
-            | Computer Name | \(redact ? "Mac-Redacted" : host) |
-            | macOS | \(osVer) |
-            | Model Identifier | `\(hwModel)` |
-            | Processor | \(chip) |
-            | Memory | \(String(format: "%.1f GB", ramGB)) |
-            | Serial Number | `\(serial)` |
-            """
         }
+        let isMD = format == .markdown
+        var lines: [String] = isMD
+            ? ["# About This Mac — System Report", "", "- **Generated:** `\(generatedAt)`", "- **Privacy Redaction:** `\(redact ? "Enabled" : "Disabled")`", "", "## Hardware & OS", "", "| Parameter | Value |", "| :--- | :--- |", "| Computer Name | \(host) |", "| macOS | \(osVer) |", "| Model | `\(hwModel)` |", "| Processor | \(chip) (\(cores) cores) |", "| Memory | \(String(format: "%.1f GB", ramGB)) |", "| Serial Number | `\(serial)` |"]
+            : ["About This Mac — System Report (\(generatedAt))", "Computer: \(host) | macOS: \(osVer) | Model: \(hwModel)", "CPU: \(chip) (\(cores) cores) | RAM: \(String(format: "%.1f GB", ramGB)) | Serial: \(serial)"]
+        for (title, items) in [("Displays", displays), ("Audio", audio), ("Bluetooth", bt), ("Network", network), ("Storage & Peripherals", storage)] {
+            lines.append(isMD ? "\n## \(title)\n" : "\n=== \(title.uppercased()) ===")
+            lines.append(contentsOf: items.isEmpty ? ["- None"] : items.map { "- \(isMD ? $0 : $0.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "`", with: ""))" })
+        }
+        for b in buses.tb { lines.append("- \(b.name): \(b.speed ?? "40 Gb/s")") }
+        for o in buses.optical { lines.append("- \(o.name) (\(o.interconnect))") }
+        return lines.joined(separator: "\n")
+    }
+
+    nonisolated private static func collectDisplays() -> [String] {
+        guard let root = profilerJSON("SPDisplaysDataType"), let gpus = root["SPDisplaysDataType"] as? [[String: Any]] else { return [] }
+        return gpus.flatMap { gpu -> [String] in
+            var out = ["**Graphics:** \((gpu["sppci_model"] as? String) ?? "GPU")"]
+            for d in (gpu["spdisplays_ndrvs"] as? [[String: Any]]) ?? [] { out.append("**\((d["_name"] as? String) ?? "Display")** — \((d["_spdisplays_resolution"] as? String) ?? (d["spdisplays_resolution"] as? String) ?? "")") }
+            return out
+        }
+    }
+
+    nonisolated private static func collectAudio() -> [String] {
+        guard let root = profilerJSON("SPAudioDataType"), let items = root["SPAudioDataType"] as? [[String: Any]] else { return [] }
+        return items.flatMap { ($0["_items"] as? [[String: Any]]) ?? [$0] }.compactMap { d in
+            guard let name = d["_name"] as? String, name != "SPAudioDataType" else { return nil }
+            return "**\(name)** \([(d["coreaudio_device_manufacturer"] as? String) ?? "", d["coreaudio_device_srate"].map { "\($0) Hz" } ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))"
+        }
+    }
+
+    nonisolated private static func collectBluetooth() -> [String] {
+        guard let root = profilerJSON("SPBluetoothDataType"), let items = root["SPBluetoothDataType"] as? [[String: Any]] else { return [] }
+        return items.flatMap { b in ["device_connected", "device_not_connected"].flatMap { key in ((b[key] as? [[String: Any]]) ?? []).flatMap { entry in entry.map { name, raw in
+            let batt = ((raw as? [String: Any])?["device_batteryLevelMain"] as? String) ?? ""
+            return "**\(name)** (\(key == "device_connected" ? "Connected" : "Paired")\(batt.isEmpty ? "" : ", Battery: \(batt)"))"
+        }}}}
+    }
+
+    nonisolated private static func collectNetwork(redact: Bool) -> [String] {
+        guard let root = profilerJSON("SPNetworkDataType"), let items = root["SPNetworkDataType"] as? [[String: Any]] else { return [] }
+        return items.compactMap { n in
+            let name = (n["_name"] as? String) ?? "Interface"; let bsd = (n["interface"] as? String) ?? ""
+            let ipv4 = ((n["IPv4"] as? [String: Any])?["Addresses"] as? [String])?.first
+            guard ipv4 != nil || !bsd.isEmpty else { return nil }
+            let ipText = ipv4.map { redact ? "•••.•••.•••.\($0.split(separator: ".").last ?? "x")" : $0 } ?? "Inactive"
+            let dns = ((n["DNS"] as? [String: Any])?["ServerAddresses"] as? [String])?.joined(separator: ", ")
+            return "**\(name)** (`\(bsd)`): IP `\(ipText)`\(dns.map { " · DNS: `\($0)`" } ?? "")"
+        }
+    }
+
+    nonisolated private static func collectStorage() -> [String] {
+        let keys: [URLResourceKey] = [.volumeNameKey, .volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey, .volumeLocalizedFormatDescriptionKey]
+        guard let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) else { return [] }
+        return urls.compactMap { url in
+            guard let v = try? url.resourceValues(forKeys: Set(keys)), let name = v.volumeName, let total = v.volumeTotalCapacity, total > 0 else { return nil }
+            let free = ByteCountFormatter.string(fromByteCount: v.volumeAvailableCapacityForImportantUsage ?? 0, countStyle: .file)
+            let tot = ByteCountFormatter.string(fromByteCount: Int64(total), countStyle: .file)
+            let oc = StorageHardwareInspector.efiPartition(forMountPoint: url.path)?.openCoreVersion.map { " · \($0)" } ?? ""
+            return "**\(name)** (`\(url.path)`) — \(v.volumeLocalizedFormatDescription ?? "APFS"): \(free) free / \(tot) total\(oc)"
+        }
+    }
+
+    nonisolated private static func profilerJSON(_ dataType: String) -> [String: Any]? {
+        let p = Process(); let pipe = Pipe(); p.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler"); p.arguments = [dataType, "-json"]
+        p.standardOutput = pipe; p.standardError = FileHandle.nullDevice; guard (try? p.run()) != nil else { return nil }
+        let d = pipe.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit(); return (try? JSONSerialization.jsonObject(with: d)) as? [String: Any]
     }
 
     nonisolated private static func maskSerial(_ s: String) -> String {
@@ -184,137 +144,73 @@ enum SystemReportExporter {
     }
 
     nonisolated private static func sysctlString(_ name: String) -> String? {
-        var size = 0
-        sysctlbyname(name, nil, &size, nil, 0)
-        guard size > 0 else { return nil }
-        var buf = [UInt8](repeating: 0, count: size)
-        sysctlbyname(name, &buf, &size, nil, 0)
-        let trimmed = buf.prefix { $0 != 0 }
-        return String(decoding: trimmed, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        var size = 0; sysctlbyname(name, nil, &size, nil, 0); guard size > 0 else { return nil }
+        var buf = [UInt8](repeating: 0, count: size); sysctlbyname(name, &buf, &size, nil, 0)
+        return String(decoding: buf.prefix { $0 != 0 }, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     nonisolated private static func ioregSerial() -> String? {
-        let p = Process(); let pipe = Pipe()
-        p.executableURL = URL(fileURLWithPath: "/usr/sbin/ioreg")
-        p.arguments = ["-rd1", "-c", "IOPlatformExpertDevice"]
-        p.standardOutput = pipe; p.standardError = FileHandle.nullDevice
-        guard (try? p.run()) != nil else { return nil }
-        let out = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-        p.waitUntilExit()
+        let p = Process(); let pipe = Pipe(); p.executableURL = URL(fileURLWithPath: "/usr/sbin/ioreg"); p.arguments = ["-rd1", "-c", "IOPlatformExpertDevice"]
+        p.standardOutput = pipe; p.standardError = FileHandle.nullDevice; guard (try? p.run()) != nil else { return nil }
+        let out = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""; p.waitUntilExit()
         for line in out.components(separatedBy: .newlines) where line.contains("IOPlatformSerialNumber") {
-            let parts = line.components(separatedBy: "\"")
-            if parts.count >= 4 { return parts[3] }
+            let parts = line.components(separatedBy: "\""); if parts.count >= 4 { return parts[3] }
         }
         return nil
     }
 }
 
-
 @MainActor
 final class UpdaterController: ObservableObject {
     static let shared = UpdaterController()
-
-    enum State: Equatable {
-        case idle
-        case checking
-        case upToDate(String)
-        case updateAvailable(version: String, downloadURL: URL, pageURL: URL)
-        case failed(String)
-    }
-
+    enum State: Equatable { case idle, checking, upToDate(String), updateAvailable(version: String, downloadURL: URL, pageURL: URL), failed(String) }
     @Published var canCheckForUpdates = true
     @Published private(set) var state: State = .idle
-
     private let lastCheckKey = "AboutThisMac.lastUpdateCheck"
-
-    private var repoAPI: URL {
-        var c = URLComponents()
-        c.scheme = "https"
-        c.host = "api." + "github.com"
-        c.path = "/repos/iTGower/AboutThisMac/releases/latest"
-        return c.url!
-    }
-
-    private var releasesFallback: URL {
-        var c = URLComponents()
-        c.scheme = "https"
-        c.host = "github.com"
-        c.path = "/iTGower/AboutThisMac/releases"
-        return c.url!
-    }
-
-    private var currentVersion: String {
-        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.0"
-    }
+    private var repoAPI: URL { var c = URLComponents(); c.scheme = "https"; c.host = "api." + "github.com"; c.path = "/repos/iTGower/AboutThisMac/releases/latest"; return c.url! }
+    private var releasesFallback: URL { var c = URLComponents(); c.scheme = "https"; c.host = "github.com"; c.path = "/iTGower/AboutThisMac/releases"; return c.url! }
+    private var currentVersion: String { (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.0" }
 
     func checkIfNeeded() {
-        let last = UserDefaults.standard.double(forKey: lastCheckKey)
-        if Date().timeIntervalSince1970 - last < 86400 { return }
+        if Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: lastCheckKey) < 86400 { return }
         checkForUpdates(silent: true)
     }
 
     func checkForUpdates(silent: Bool = false) {
         if case .checking = state { return }
         if !silent { state = .checking }
-
         Task {
             do {
                 let (tag, dmgURL, pageURL) = try await fetchLatestRelease()
                 UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastCheckKey)
-                let normCandidate = Self.normalize(tag)
-                let normCurrent = Self.normalize(currentVersion)
-                if Self.isVersion(normCandidate, newerThan: normCurrent) {
-                    self.state = .updateAvailable(version: tag, downloadURL: dmgURL ?? pageURL, pageURL: pageURL)
-                } else if !silent {
-                    self.state = .upToDate(normCurrent)
-                }
-            } catch {
-                if !silent {
-                    self.state = .failed(error.localizedDescription)
-                }
-            }
+                let nc = Self.normalize(tag); let cur = Self.normalize(currentVersion)
+                if Self.isVersion(nc, newerThan: cur) { self.state = .updateAvailable(version: tag, downloadURL: dmgURL ?? pageURL, pageURL: pageURL) }
+                else if !silent { self.state = .upToDate(cur) }
+            } catch { if !silent { self.state = .failed(error.localizedDescription) } }
         }
     }
 
     private func fetchLatestRelease() async throws -> (String, URL?, URL) {
-        var req = URLRequest(url: repoAPI)
-        req.timeoutInterval = 12
+        var req = URLRequest(url: repoAPI); req.timeoutInterval = 12
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         req.setValue("AboutThisMac/\(currentVersion)", forHTTPHeaderField: "User-Agent")
-
         let (data, response) = try await URLSession.shared.data(for: req)
         if let http = response as? HTTPURLResponse {
-            if http.statusCode == 403 || http.statusCode == 404 {
-                return await fetchLatestViaWebRedirect()
-            }
-            if !(200...299).contains(http.statusCode) {
-                throw URLError(.badServerResponse)
-            }
+            if http.statusCode == 403 || http.statusCode == 404 { return await fetchLatestViaWebRedirect() }
+            if !(200...299).contains(http.statusCode) { throw URLError(.badServerResponse) }
         }
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let tag = json["tag_name"] as? String else {
-            throw URLError(.cannotParseResponse)
-        }
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any], let tag = json["tag_name"] as? String else { throw URLError(.cannotParseResponse) }
         let htmlURL = (json["html_url"] as? String).flatMap(URL.init(string:)) ?? releasesFallback
-        let assets = json["assets"] as? [[String: Any]] ?? []
-        return (tag, Self.pickAsset(from: assets), htmlURL)
+        return (tag, Self.pickAsset(from: json["assets"] as? [[String: Any]] ?? []), htmlURL)
     }
 
-
     private func fetchLatestViaWebRedirect() async -> (String, URL?, URL) {
-        let latestWeb = releasesFallback.appendingPathComponent("latest")
-        var req = URLRequest(url: latestWeb)
-        req.timeoutInterval = 10
-        guard let (_, resp) = try? await URLSession.shared.data(for: req),
-              let finalURL = resp.url else {
-            return (currentVersion, nil, releasesFallback)
-        }
+        var req = URLRequest(url: releasesFallback.appendingPathComponent("latest")); req.timeoutInterval = 10
+        guard let (_, resp) = try? await URLSession.shared.data(for: req), let finalURL = resp.url else { return (currentVersion, nil, releasesFallback) }
         let path = finalURL.path
-        if let range = path.range(of: "/releases/tag/") {
-            let tag = String(path[range.upperBound...]).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            if !tag.isEmpty {
-                return (tag, nil, finalURL)
-            }
+        if let r = path.range(of: "/releases/tag/") {
+            let tag = String(path[r.upperBound...]).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            if !tag.isEmpty { return (tag, nil, finalURL) }
         }
         return (currentVersion, nil, releasesFallback)
     }
@@ -327,13 +223,9 @@ final class UpdaterController: ObservableObject {
         #endif
         var archURL: URL?; var univURL: URL?; var anyDmg: URL?
         for a in assets {
-            guard let name = a["name"] as? String,
-                  let s = a["browser_download_url"] as? String,
-                  let u = URL(string: s) else { continue }
+            guard let name = a["name"] as? String, let s = a["browser_download_url"] as? String, let u = URL(string: s) else { continue }
             let low = name.lowercased()
-            if low.hasSuffix(preferred) { archURL = u }
-            else if low.hasSuffix("-universal.dmg") { univURL = u }
-            else if low.hasSuffix(".dmg") { anyDmg = u }
+            if low.hasSuffix(preferred) { archURL = u } else if low.hasSuffix("-universal.dmg") { univURL = u } else if low.hasSuffix(".dmg") { anyDmg = u }
         }
         return archURL ?? univURL ?? anyDmg
     }
@@ -345,11 +237,9 @@ final class UpdaterController: ObservableObject {
     }
 
     nonisolated private static func isVersion(_ aStr: String, newerThan bStr: String) -> Bool {
-        let a = aStr.split(separator: ".").compactMap { Int($0) }
-        let b = bStr.split(separator: ".").compactMap { Int($0) }
+        let a = aStr.split(separator: ".").compactMap { Int($0) }; let b = bStr.split(separator: ".").compactMap { Int($0) }
         for i in 0..<max(a.count, b.count) {
-            let av = i < a.count ? a[i] : 0
-            let bv = i < b.count ? b[i] : 0
+            let av = i < a.count ? a[i] : 0; let bv = i < b.count ? b[i] : 0
             if av != bv { return av > bv }
         }
         return false

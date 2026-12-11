@@ -9,6 +9,7 @@ import Foundation
 import IOBluetooth
 import IOKit
 import Combine
+@preconcurrency import UserNotifications
 
 struct BluetoothControllerInfo {
     var chipset: String? = nil
@@ -42,6 +43,8 @@ final class BluetoothViewModel: ObservableObject {
     @Published var controllerAddress: String = "—"
     @Published var controllerInfo = BluetoothControllerInfo()
     @Published var devices: [BluetoothDeviceItem] = []
+    @Published var busyDeviceIDs: Set<String> = []
+    @Published var isRestartingDaemon: Bool = false
     
     private var refreshTask: Task<Void, Never>?
     
@@ -153,6 +156,7 @@ final class BluetoothViewModel: ObservableObject {
                 self.controllerAddress = finalAddress
                 self.devices = finalSortedDevices
                 self.isLoading = false
+                self.checkLowBatteryNotifications()
             }
         }
     }
@@ -540,4 +544,88 @@ final class BluetoothViewModel: ObservableObject {
         }
         return ("wave.3.right", NSLocalizedString("bluetooth.type.device", value: "Bluetooth-устройство", comment: ""))
     }
+
+    func setPower(_ enabled: Bool) {
+        isPoweredOn = enabled
+        Task.detached(priority: .userInitiated) {
+            if let handle = dlopen("/System/Library/Frameworks/IOBluetooth.framework/IOBluetooth", RTLD_NOW),
+               let sym = dlsym(handle, "IOBluetoothPreferenceSetControllerPowerState") {
+                typealias SetPowerFn = @convention(c) (Int32) -> Void
+                let fn = unsafeBitCast(sym, to: SetPowerFn.self)
+                fn(enabled ? 1 : 0)
+            }
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            await MainActor.run { [weak self] in
+                self?.refresh()
+            }
+        }
+    }
+
+    func toggleConnection(for device: BluetoothDeviceItem) {
+        let addr = device.address
+        guard addr != "—", !busyDeviceIDs.contains(addr) else { return }
+        busyDeviceIDs.insert(addr)
+        let shouldConnect = !device.isConnected
+
+        Task.detached(priority: .userInitiated) {
+            if let btDevice = IOBluetoothDevice(addressString: addr) {
+                if shouldConnect {
+                    _ = btDevice.openConnection()
+                } else {
+                    _ = btDevice.closeConnection()
+                }
+            }
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            await MainActor.run { [weak self] in
+                self?.busyDeviceIDs.remove(addr)
+                self?.refresh()
+            }
+        }
+    }
+
+    func restartBluetoothDaemon() {
+        guard !isRestartingDaemon else { return }
+        isRestartingDaemon = true
+        Task.detached(priority: .userInitiated) {
+            let script = "do shell script \"/usr/bin/killall -9 bluetoothd\" with administrator privileges"
+            let proc = Process()
+            proc.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+            proc.arguments = ["-e", script]
+            proc.standardOutput = FileHandle.nullDevice
+            proc.standardError = FileHandle.nullDevice
+            try? proc.run()
+            proc.waitUntilExit()
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            await MainActor.run { [weak self] in
+                self?.isRestartingDaemon = false
+                self?.refresh()
+            }
+        }
+    }
+
+    private static var notifiedLowBattery: [String: Date] = [:]
+
+    func checkLowBatteryNotifications() {
+        let now = Date()
+        for dev in devices where dev.isConnected {
+            guard let level = dev.batteryLevel, level <= 15 else { continue }
+            if let last = Self.notifiedLowBattery[dev.address], now.timeIntervalSince(last) < 14400 {
+                continue
+            }
+            Self.notifiedLowBattery[dev.address] = now
+            let title = "Bluetooth · \(dev.name)"
+            let body = String(format: NSLocalizedString("bluetooth.low_battery", value: "Низкий заряд батареи: %d%%", comment: ""), level)
+            let identifier = "bt-low-\(dev.address)"
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
+                guard granted else { return }
+                let content = UNMutableNotificationContent()
+                content.title = title
+                content.body = body
+                content.sound = .default
+                let req = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+                UNUserNotificationCenter.current().add(req)
+            }
+        }
+    }
+
 }

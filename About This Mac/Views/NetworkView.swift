@@ -10,6 +10,11 @@ import Charts
 
 struct NetworkView: View {
     @StateObject private var viewModel = NetworkViewModel()
+    @StateObject private var diag = NetworkDiagnosticsService()
+
+    private var primaryRouter: String {
+        viewModel.interfaces.first(where: { $0.routerAddress != "—" && !$0.routerAddress.isEmpty })?.routerAddress ?? "—"
+    }
     @State private var expandedInterfaceId: UUID? = nil
     @State private var hoveredInterfaceId: UUID? = nil
     
@@ -22,6 +27,8 @@ struct NetworkView: View {
                         uploadSpeed: viewModel.uploadSpeedBytes,
                         history: viewModel.trafficHistory
                     )
+
+                    NetworkDiagnosticsCardView(diag: diag)
                     
                     ForEach(viewModel.interfaces) { item in
                         networkRow(item)
@@ -33,6 +40,9 @@ struct NetworkView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onAppear { diag.start(routerIP: primaryRouter) }
+        .onDisappear { diag.stop() }
+        .onChange(of: primaryRouter) { _, newValue in diag.updateRouter(newValue) }
     }
     
     private func networkRow(_ item: NetworkInterfaceItem) -> some View {
@@ -420,3 +430,195 @@ struct NetworkTrafficCardView: View {
     }
 }
 
+private struct WiFiPasswordRow: View {
+    let ssid: String
+    let labelWidth: CGFloat
+    @State private var password: String?
+    @State private var isRevealed = false
+    @State private var copied = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(NSLocalizedString("network.wifi_password", value: "Пароль Wi-Fi:", comment: ""))
+                .font(.system(size: 11))
+                .foregroundColor(.primary.opacity(0.5))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(width: labelWidth, alignment: .leading)
+
+            HStack(spacing: 6) {
+                if isRevealed, let password {
+                    Text(password)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundColor(.primary.opacity(0.85))
+                        .textSelection(.enabled)
+
+                    Button {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(password, forType: .string)
+                        copied = true
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+                    } label: {
+                        Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                            .font(.system(size: 11))
+                            .foregroundColor(copied ? .green : .secondary)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Text(String(repeating: "•", count: 11))
+                        .font(.system(size: 11))
+                        .foregroundColor(.primary.opacity(0.85))
+                }
+
+                Button {
+                    if isRevealed {
+                        isRevealed = false
+                    } else if password != nil {
+                        isRevealed = true
+                    } else {
+                        Task {
+                            let pw = await Task.detached(priority: .userInitiated) {
+                                NetworkDiagnosticsService.fetchWiFiPassword(ssid: ssid)
+                            }.value
+                            if let pw {
+                                password = pw
+                                isRevealed = true
+                            }
+                        }
+                    }
+                } label: {
+                    Image(systemName: isRevealed ? "eye" : "eye.slash")
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+
+            Spacer()
+        }
+    }
+}
+
+struct NetworkDiagnosticsCardView: View {
+    @ObservedObject var diag: NetworkDiagnosticsService
+
+    private var pingColor: Color {
+        guard let ms = diag.internetPingMs else { return .red }
+        if ms < 30 { return .green }
+        if ms < 85 { return .orange }
+        return .red
+    }
+
+    private var maxPing: Double {
+        max(diag.pingHistory.map { $0.ms }.max() ?? 50, 20)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "waveform.path.ecg")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(pingColor)
+                Text(NSLocalizedString("network.diagnostics_title", value: "Диагностика и DNS", comment: ""))
+                    .font(.system(size: 14, weight: .bold))
+
+                Spacer()
+
+                if let ms = diag.internetPingMs {
+                    Text(String(format: "%.1f ms", ms))
+                        .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                        .foregroundColor(pingColor)
+                } else {
+                    Text(NSLocalizedString("network.no_response", value: "Нет ответа", comment: ""))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(.red)
+                }
+            }
+
+            HStack {
+                Text("\(NSLocalizedString("network.router_short", value: "Роутер", comment: "")) (\(diag.routerIP)): \(diag.routerPingMs.map { String(format: "%.1f ms", $0) } ?? "—")")
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundColor(.secondary)
+                Spacer()
+                Text("Jitter: \(String(format: "%.1f ms", diag.jitterMs)) · \(NSLocalizedString("network.loss", value: "Потери", comment: "")): \(String(format: "%.0f%%", diag.packetLossPercent))")
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundColor(.secondary)
+            }
+
+            if diag.pingHistory.count >= 2 {
+                Chart(diag.pingHistory) { point in
+                    AreaMark(x: .value("Time", point.time), y: .value("Ping", point.ms))
+                        .foregroundStyle(LinearGradient(colors: [pingColor.opacity(0.24), pingColor.opacity(0.0)], startPoint: .top, endPoint: .bottom))
+                        .interpolationMethod(.monotone)
+                    LineMark(x: .value("Time", point.time), y: .value("Ping", point.ms))
+                        .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                        .foregroundStyle(pingColor)
+                        .interpolationMethod(.monotone)
+                }
+                .chartXAxis(.hidden)
+                .chartYAxis(.hidden)
+                .chartYScale(domain: 0...(maxPing * 1.15))
+                .frame(height: 52)
+                .clipped()
+            }
+
+            Divider().opacity(0.3)
+
+            HStack(spacing: 8) {
+                Text(NSLocalizedString("network.quick_dns", value: "Быстрый DNS", comment: ""))
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+
+                if !diag.activeServiceName.isEmpty {
+                    Text("(\(diag.activeServiceName))")
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+                }
+
+                Spacer()
+
+                if let msg = diag.statusMessage {
+                    Text(msg)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(.green)
+                }
+
+                Menu {
+                    ForEach(DNSPreset.allCases) { preset in
+                        Button { diag.applyDNS(preset) } label: {
+                            HStack {
+                                Text(preset.title)
+                                if diag.activeDNSPreset == preset { Image(systemName: "checkmark") }
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        if diag.isApplyingDNS { ProgressView().controlSize(.mini) }
+                        Text(diag.activeDNSPreset.title)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundColor(.secondary)
+                    }
+                    .font(.system(size: 11, weight: .medium))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color(NSColor.controlBackgroundColor).opacity(0.7), in: RoundedRectangle(cornerRadius: 6))
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.primary.opacity(0.12), lineWidth: 1))
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .disabled(diag.activeServiceName.isEmpty || diag.isApplyingDNS)
+
+                Button { diag.flushDNSCache() } label: {
+                    Label(NSLocalizedString("network.flush_dns", value: "Сбросить DNS-кэш", comment: ""), systemImage: "arrow.triangle.2.circlepath")
+                }
+                .controlSize(.small)
+                .disabled(diag.isApplyingDNS)
+            }
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(NSColor.controlBackgroundColor).opacity(0.4)))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.primary.opacity(0.06), lineWidth: 1))
+    }
+}

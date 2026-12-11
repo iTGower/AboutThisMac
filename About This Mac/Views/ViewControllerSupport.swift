@@ -12,6 +12,7 @@ import SwiftUI
 
 struct SupportView: View {
     @State private var isAnimated = false
+    @ObservedObject private var updater = UpdaterController.shared
     var index: Int = 0
     
     private let links: [(title: String, url: String)] = [
@@ -26,10 +27,35 @@ struct SupportView: View {
         VStack(spacing: 0) {
             Spacer()
             
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 ForEach(links, id: \.title) { link in
                     SupportLinkButton(title: link.title, urlString: link.url)
                 }
+
+                Divider().frame(maxWidth: 290).opacity(0.3).padding(.vertical, 2)
+
+                HStack(spacing: 10) {
+                    Button {
+                        updater.checkForUpdates()
+                    } label: {
+                        HStack(spacing: 5) {
+                            if case .checking = updater.state { ProgressView().controlSize(.mini) }
+                            else { Image(systemName: "arrow.triangle.2.circlepath") }
+                            Text(NSLocalizedString("support.check_updates", value: "Проверить обновления", comment: ""))
+                        }
+                    }
+                    .controlSize(.small)
+                    .disabled(updater.state == .checking)
+
+                    Button {
+                        SystemReportExporter.presentSavePanel()
+                    } label: {
+                        Label(NSLocalizedString("support.export_report", value: "Экспорт отчёта", comment: ""), systemImage: "square.and.arrow.up")
+                    }
+                    .controlSize(.small)
+                }
+
+                SupportUpdateBanner(updater: updater)
             }
             .padding(.horizontal, 40)
             
@@ -100,6 +126,40 @@ private struct SupportLinkButton: View {
         if NSWorkspace.shared.open(url) {
         } else {
             print("Error: Failed to open URL: \(urlString)")
+        }
+    }
+}
+
+private struct SupportUpdateBanner: View {
+    @ObservedObject var updater: UpdaterController
+
+    var body: some View {
+        switch updater.state {
+        case .idle, .checking:
+            EmptyView()
+        case .upToDate:
+            HStack(spacing: 6) {
+                Image(systemName: "checkmark.circle.fill").foregroundColor(.green)
+                Text(NSLocalizedString("support.up_to_date", value: "Установлена последняя версия", comment: ""))
+                    .font(.system(size: 11)).foregroundColor(.secondary)
+            }
+        case let .updateAvailable(version, downloadURL, _):
+            HStack(spacing: 8) {
+                Image(systemName: "arrow.down.circle.fill").foregroundColor(.green)
+                Text(String(format: NSLocalizedString("support.update_available", value: "Доступна версия %@", comment: ""), version))
+                    .font(.system(size: 11, weight: .medium))
+                Button(NSLocalizedString("support.download", value: "Скачать", comment: "")) {
+                    NSWorkspace.shared.open(downloadURL)
+                }
+                .controlSize(.mini)
+                .buttonStyle(.borderedProminent)
+            }
+        case .failed:
+            HStack(spacing: 6) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundColor(.orange)
+                Text(NSLocalizedString("support.update_failed", value: "Не удалось проверить обновления", comment: ""))
+                    .font(.system(size: 11)).foregroundColor(.secondary)
+            }
         }
     }
 }

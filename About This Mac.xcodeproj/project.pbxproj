@@ -21,6 +21,8 @@
 		A32E77EE30B8940B00F446A7 /* com.opusit.About-This-Mac.FanHelper in CopyFiles */ = {isa = PBXBuildFile; fileRef = A32E77D830B87E3900F446A7 /* com.opusit.About-This-Mac.FanHelper */; };
 		A32E77F530B899AD00F446A7 /* HCThermalReader.m in Sources */ = {isa = PBXBuildFile; fileRef = A390889C3089304300D410C3 /* HCThermalReader.m */; };
 		A32E77F830B89A0F00F446A7 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A32E77F730B89A0F00F446A7 /* IOKit.framework */; };
+		A3333EE130CC01A700CD619E /* NetworkDiagnosticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3333EE030CC01A700CD619E /* NetworkDiagnosticsService.swift */; };
+		A3333F8930CC1AA400CD619E /* SystemReportExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3333F8830CC1AA400CD619E /* SystemReportExporter.swift */; };
 		A33D18DB3088D38B00A78057 /* HCNetworkViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33D18DA3088D37600A78057 /* HCNetworkViewModel.swift */; };
 		A33D18DD3088D3F600A78057 /* NetworkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33D18DC3088D3EF00A78057 /* NetworkView.swift */; };
 		A33D18DF3088D53D00A78057 /* ViewControllerNetwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33D18DE3088D53700A78057 /* ViewControllerNetwork.swift */; };
@@ -133,6 +135,8 @@
 		A324C7D73051C91700BC1C47 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/Localizable.strings; sourceTree = "<group>"; };
 		A32E77D830B87E3900F446A7 /* com.opusit.About-This-Mac.FanHelper */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "com.opusit.About-This-Mac.FanHelper"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A32E77F730B89A0F00F446A7 /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
+		A3333EE030CC01A700CD619E /* NetworkDiagnosticsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkDiagnosticsService.swift; sourceTree = "<group>"; };
+		A3333F8830CC1AA400CD619E /* SystemReportExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemReportExporter.swift; sourceTree = "<group>"; };
 		A33D18DA3088D37600A78057 /* HCNetworkViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCNetworkViewModel.swift; sourceTree = "<group>"; };
 		A33D18DC3088D3EF00A78057 /* NetworkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkView.swift; sourceTree = "<group>"; };
 		A33D18DE3088D53700A78057 /* ViewControllerNetwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewControllerNetwork.swift; sourceTree = "<group>"; };
@@ -252,7 +256,9 @@
 				A3A0188230C88F4F00E47E13 /* AudioDeviceManager.swift */,
 				C1EDE5622AC9E72900878889 /* CreateDataFiles.swift */,
 				C1EDE5602AC9E70C00878889 /* InitGlobalVariables.swift */,
+				A3333EE030CC01A700CD619E /* NetworkDiagnosticsService.swift */,
 				9664A9122BECC81D00B5E306 /* SystemFunctions.swift */,
+				A3333F8830CC1AA400CD619E /* SystemReportExporter.swift */,
 				A3A0188430C88FA300E47E13 /* StorageHardwareInspector.swift */,
 			);
 			path = Models;
@@ -474,11 +480,13 @@
 				DC6870462A63334400CAD908 /* HCVersion.swift in Sources */,
 				A33D18DF3088D53D00A78057 /* ViewControllerNetwork.swift in Sources */,
 				C1BAD6FF26D70091008460FB /* WindowController.swift in Sources */,
+				A3333EE130CC01A700CD619E /* NetworkDiagnosticsService.swift in Sources */,
 				C1LOADIND000000000000001 /* LoadingIndicatorController.swift in Sources */,
 				DC6870482A63336E00CAD908 /* HardwareCollector.swift in Sources */,
 				A36E8F0030C85B4C00119FDA /* StorageDriveCardView.swift in Sources */,
 				A33D18DB3088D38B00A78057 /* HCNetworkViewModel.swift in Sources */,
 				A390889D3089304900D410C3 /* HCThermalReader.m in Sources */,
+				A3333F8930CC1AA400CD619E /* SystemReportExporter.swift in Sources */,
 				114545F62710E3AE0017655D /* Shell.swift in Sources */,
 				A36E8F0230C8636600119FDA /* HardwareCarouselView.swift in Sources */,
 				A37293F130BEECA800F680C9 /* BluetoothView.swift in Sources */,
@@ -615,7 +623,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 009;
+				CURRENT_PROJECT_VERSION = 010;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = NO;
@@ -638,7 +646,7 @@
 					"$(SDKROOT)/usr/lib/swift",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.6;
-				MARKETING_VERSION = 2.0.7;
+				MARKETING_VERSION = 2.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.opusit.About-This-Mac";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

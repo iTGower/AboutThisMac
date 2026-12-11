@@ -75,6 +75,7 @@ struct AudioView: View {
         .onAppear {
             deviceManager.updateDevices()
             deviceManager.updateActiveDeviceFromSystem()
+            deviceManager.refreshExtendedAudioControls()
             refreshSystemAudioInfo()
             setupCoreAudioListener()
         }
@@ -83,7 +84,10 @@ struct AudioView: View {
                 refreshSystemAudioInfo()
             }
         }
+        .onChange(of: selectedTab) { deviceManager.refreshSampleRates(isInput: selectedTab == 1); if selectedTab == 1 { deviceManager.activateInputTab() } else { deviceManager.deactivateInputTab() } }
+        .onDisappear { deviceManager.deactivateInputTab() }
         .onChange(of: deviceManager.selectedInputDeviceID) {
+            deviceManager.refreshExtendedAudioControls(); deviceManager.refreshSampleRates(isInput: true)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
                 refreshSystemAudioInfo()
             }
@@ -137,29 +141,86 @@ extension AudioView {
                 Spacer()
             }
             
-            VStack(alignment: .center, spacing: 4) {
-                Text(selectedTab == 0 ? LocalizedStringKey("audio.volume_output") : LocalizedStringKey("audio.volume_input"))
-                    .font(.system(size: 11))
-                    .foregroundColor(.secondary)
-                
-                HStack(spacing: 8) {
-                    Image(systemName: selectedTab == 0 ? "speaker.fill" : "mic.fill")
-                        .font(.system(size: 11))
-                        .foregroundColor(.secondary)
-                    
-                    Slider(value: selectedTab == 0 ? $deviceManager.outputVolume : $deviceManager.inputVolume, in: 0...1)
-                        .accentColor(.blue)
-                    
-                    Image(systemName: selectedTab == 0 ? "speaker.wave.3.fill" : "mic.and.signal.meter.fill")
-                        .font(.system(size: 11))
-                        .foregroundColor(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                let isMuted = selectedTab == 0 ? deviceManager.outputMuted : deviceManager.inputMuted
+                let vol = selectedTab == 0 ? deviceManager.outputVolume : deviceManager.inputVolume
+                HStack(spacing: 6) {
+                    Text(selectedTab == 0 ? LocalizedStringKey("audio.volume_output") : LocalizedStringKey("audio.volume_input")).font(.system(size: 11)).foregroundColor(.secondary)
+                    Spacer()
+                    Text(isMuted ? NSLocalizedString("audio.muted", value: "Без звука", comment: "") : "\(Int((vol * 100).rounded()))%").font(.system(size: 11, weight: .semibold, design: .monospaced)).foregroundColor(isMuted ? .red : .secondary)
+                    Button { deviceManager.toggleMute(isInput: selectedTab == 1) } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: selectedTab == 0 ? (deviceManager.outputMuted ? "speaker.slash.fill" : "speaker.fill") : (deviceManager.inputMuted ? "mic.slash.fill" : "mic.fill"))
+                            Text(isMuted ? NSLocalizedString("audio.unmute", value: "Включить звук", comment: "") : NSLocalizedString("audio.mute", value: "Mute", comment: ""))
+                        }.font(.system(size: 10, weight: .semibold)).foregroundColor(isMuted ? .white : .accentColor).padding(.horizontal, 8).padding(.vertical, 2.5)
+                        .background(Capsule().fill(isMuted ? Color.red : Color.accentColor.opacity(0.16))).overlay(Capsule().strokeBorder(isMuted ? Color.red : Color.accentColor.opacity(0.45), lineWidth: 1))
+                    }.buttonStyle(.plain)
                 }
-                .labelsHidden()
+                HStack(spacing: 8) {
+                    Image(systemName: selectedTab == 0 ? "speaker.fill" : "mic.fill").font(.system(size: 11)).foregroundColor(.secondary)
+                    Slider(value: selectedTab == 0 ? $deviceManager.outputVolume : $deviceManager.inputVolume, in: 0...1).accentColor(isMuted ? .gray : .blue)
+                    Image(systemName: selectedTab == 0 ? "speaker.wave.3.fill" : "mic.and.signal.meter.fill").font(.system(size: 11)).foregroundColor(.secondary)
+                }.labelsHidden()
+            }.padding(.top, 2)
+
+            if selectedTab == 0 && deviceManager.hasBalanceControl {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(NSLocalizedString("audio.balance", value: "Баланс", comment: "")).font(.system(size: 11)).foregroundColor(.secondary)
+                        Spacer()
+                        Button(balanceLabel) { deviceManager.setOutputBalance(0.5) }.buttonStyle(.plain).font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundColor(.secondary)
+                    }
+                    HStack(spacing: 6) {
+                        Text("L").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundColor(.secondary)
+                        Slider(value: Binding(get: { deviceManager.outputBalance }, set: { deviceManager.setOutputBalance($0) }), in: 0...1).accentColor(.blue)
+                        Text("R").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundColor(.secondary)
+                    }.labelsHidden()
+                }
             }
-            .padding(.top, 4)
+
+            if selectedTab == 1 {
+                VStack(alignment: .leading, spacing: 4) {
+                    let level = Double(min(max(deviceManager.inputLevel, 0), 1))
+                    HStack {
+                        Text(NSLocalizedString("audio.input_level", value: "Уровень сигнала", comment: "")).font(.system(size: 11)).foregroundColor(.secondary)
+                        Spacer()
+                        Text("\(Int((level * 100).rounded()))%").font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundColor(.secondary)
+                    }
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.primary.opacity(0.1))
+                            Capsule().fill(level > 0.85 ? Color.red : (level > 0.65 ? Color.orange : Color.green)).frame(width: max(0, geo.size.width * level))
+                        }
+                    }.frame(height: 5)
+                    Button { deviceManager.toggleMicLoopback() } label: {
+                        Label(deviceManager.isLoopbackActive ? NSLocalizedString("audio.stop_loopback", value: "Остановить прослушивание", comment: "") : NSLocalizedString("audio.listen_mic", value: "Прослушать микрофон", comment: ""), systemImage: deviceManager.isLoopbackActive ? "stop.circle.fill" : "ear.badge.waveform").font(.system(size: 11))
+                    }.controlSize(.small).tint(deviceManager.isLoopbackActive ? .red : .accentColor)
+                }
+            }
+
+            if !deviceManager.availableSampleRates.isEmpty {
+                HStack {
+                    Text(NSLocalizedString("audio.sample_rate", value: "Частота дискретизации", comment: "")).font(.system(size: 11)).foregroundColor(.secondary)
+                    Spacer()
+                    Menu {
+                        ForEach(deviceManager.availableSampleRates, id: \.self) { rate in
+                            Button { deviceManager.setSampleRate(rate, isInput: selectedTab == 1) } label: {
+                                HStack { Text(formatSampleRate(rate)); if abs(rate - deviceManager.currentSampleRate) < 1 { Image(systemName: "checkmark") } }
+                            }
+                        }
+                    } label: {
+                        Text(formatSampleRate(deviceManager.currentSampleRate))
+                            .font(.system(size: 11, weight: .medium, design: .monospaced)).padding(.horizontal, 8).padding(.vertical, 3).background(Color(NSColor.controlBackgroundColor).opacity(0.6)).cornerRadius(6)
+                    }.menuStyle(.borderlessButton).fixedSize()
+                }
+            }
         }
     }
     
+
+    private var balanceLabel: String { let d = deviceManager.outputBalance - 0.5; return abs(d) < 0.02 ? NSLocalizedString("audio.balance_center", value: "Центр", comment: "") : (d < 0 ? "L \(Int((abs(d)*200).rounded()))%" : "R \(Int((abs(d)*200).rounded()))%") }
+    private func formatSampleRate(_ r: Double) -> String { guard r > 0 else { return "—" }; let k = r / 1000.0; return k.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(k)) kHz" : String(format: "%.1f kHz", k) }
+
     private func localizeDeviceName(_ name: String) -> String {
         let lower = name.lowercased()
         
@@ -234,6 +295,7 @@ extension AudioView {
                                 deviceManager.selectedOutputDeviceID = device.id
                             } else {
                                 deviceManager.selectedInputDeviceID = device.id
+                                deviceManager.activateInputTab()
                             }
                             isDeviceMenuPresented = false
                         }) {
@@ -293,7 +355,7 @@ extension AudioView {
             isBluetooth ||
             isBuiltInMac
         
-        return VStack(spacing: 6) {
+        return VStack(spacing: 4) {
             if activeDevice == nil {
                 AudioSpecRow(label: String(localized: "audio.class"), value: "—")
                 AudioSpecRow(label: String(localized: "audio.device_name"), value: rawDeviceName)
@@ -349,7 +411,7 @@ extension AudioView {
         .frame(width: 340)
         .padding(.horizontal, 4)
         .padding(.top, 2)
-        .padding(.bottom, 12)
+        .padding(.bottom, 6)
         .background(Color(NSColor.windowBackgroundColor).opacity(menuOpacity == 0 ? 0 : menuOpacity))
         .cornerRadius(15)
     }
@@ -374,7 +436,7 @@ extension AudioView {
         }
         .font(.system(size: 12))
         .padding(.horizontal, 10)
-        .padding(.vertical, 5)
+        .padding(.vertical, 4)
         .background(Color(NSColor.windowBackgroundColor).opacity(0.4))
         .cornerRadius(8)
         .contentShape(Rectangle())

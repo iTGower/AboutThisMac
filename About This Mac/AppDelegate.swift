@@ -45,6 +45,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     func applicationDidFinishLaunching(_: Notification) {
         createAndShowMainWindow()
         insertLanguageMenu()
+        UpdaterController.shared.checkIfNeeded()
     }
     
     func applicationWillTerminate(_: Notification) {
@@ -203,10 +204,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     // MARK: - Sparkle Updates -----------------------------------------
     
     @IBAction func checkForUpdates(_: Any) {
+        AppState.shared.selectedSection = .support
+        bringMainWindowToFront()
+        UpdaterController.shared.checkForUpdates()
+    }
+
+    @objc @IBAction func exportSystemReport(_: Any) {
+        SystemReportExporter.presentSavePanel(parentWindow: mainWindow)
     }
     
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         if menuItem.action == #selector(checkForUpdates(_:)) {
+            return UpdaterController.shared.canCheckForUpdates
         }
         if menuItem.action == #selector(showAudio(_:)) {
             return AppState.shared.shouldShowAudioTab
@@ -241,6 +250,22 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
             keyEquivalent: ""
         ))
+        let updateItem = NSMenuItem(
+            title: NSLocalizedString("menu.app.check_updates", value: "Проверить обновления…", comment: ""),
+            action: #selector(checkForUpdates(_:)),
+            keyEquivalent: ""
+        )
+        updateItem.target = self
+        appMenu.addItem(updateItem)
+
+        let exportItem = NSMenuItem(
+            title: NSLocalizedString("menu.app.export_report", value: "Экспортировать отчёт…", comment: ""),
+            action: #selector(exportSystemReport(_:)),
+            keyEquivalent: "E"
+        )
+        exportItem.keyEquivalentModifierMask = [.command, .shift]
+        exportItem.target = self
+        appMenu.addItem(exportItem)
         appMenu.addItem(.separator())
         
         let servicesItem = NSMenuItem(

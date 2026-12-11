@@ -14,6 +14,12 @@ struct DriveDetailsPopover: View {
     let drive: DriveItem
     @Binding var cachedDetails: StorageHardwareDetails?
     @Environment(\.dismiss) private var dismiss
+    @State private var efiInfo: EFIPartitionInfo?
+    @State private var isProcessingEFI = false
+    @State private var efiError: String?
+    @State private var showFolders = false
+    @State private var largeFolders: [FolderSizeItem]?
+    @State private var isScanningFolders = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -59,17 +65,44 @@ struct DriveDetailsPopover: View {
             Divider()
                 .padding(.top, 2)
 
+            if let efi = efiInfo {
+                Divider()
+                HStack(spacing: 6) {
+                    Text("EFI (\(efi.bsdName))").font(.system(size: 11, weight: .semibold, design: .monospaced)).foregroundColor(.secondary)
+                    if let oc = efi.openCoreVersion {
+                        Text(oc).font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundColor(.green)
+                            .padding(.horizontal, 6).padding(.vertical, 2).background(Capsule().fill(Color.green.opacity(0.15)))
+                    }
+                    Spacer()
+                    if let cfg = efi.configPlistPath {
+                        Button("config.plist") { NSWorkspace.shared.open(URL(fileURLWithPath: cfg)) }.controlSize(.small)
+                    }
+                    Button(efi.isMounted ? NSLocalizedString("storage.unmount_efi", value: "Отмонтировать EFI", comment: "") : NSLocalizedString("storage.mount_efi", value: "Смонтировать EFI", comment: "")) { toggleEFI(efi) }
+                        .controlSize(.small).disabled(isProcessingEFI)
+                }
+            }
+            if showFolders {
+                Divider()
+                if isScanningFolders { ProgressView().controlSize(.small) }
+                else if let folders = largeFolders {
+                    ForEach(folders) { f in
+                        HStack {
+                            Text(f.name).font(.system(size: 11)).lineLimit(1)
+                            Spacer()
+                            Text(ByteCountFormatter.string(fromByteCount: Int64(f.bytes), countStyle: .file)).font(.system(size: 11, design: .monospaced)).foregroundColor(.secondary)
+                            Button { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: f.id) } label: { Image(systemName: "arrow.up.forward.square").font(.system(size: 10)) }.buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
             HStack {
+                Button(showFolders ? NSLocalizedString("storage.hide_folders", value: "Скрыть папки", comment: "") : NSLocalizedString("storage.large_folders", value: "Крупные папки", comment: "")) {
+                    showFolders.toggle(); if showFolders && largeFolders == nil { scanFolders() }
+                }.buttonStyle(.bordered).controlSize(.small)
                 Spacer()
                 Button(action: openDiskUtility) {
-                    Label(
-                        NSLocalizedString("storage.open_disk_utility", value: "Open Disk Utility…", comment: ""),
-                        systemImage: "wrench.and.screwdriver"
-                    )
-                    .font(.system(size: 11, weight: .medium))
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                    Label(NSLocalizedString("storage.open_disk_utility", value: "Open Disk Utility…", comment: ""), systemImage: "wrench.and.screwdriver").font(.system(size: 11, weight: .medium))
+                }.buttonStyle(.bordered).controlSize(.small)
             }
         }
         .padding(16)
@@ -81,6 +114,7 @@ struct DriveDetailsPopover: View {
                 StorageHardwareInspector.inspect(mountPoint: mountPoint)
             }.value
             cachedDetails = details
+            efiInfo = await Task.detached(priority: .utility) { StorageHardwareInspector.efiPartition(forMountPoint: mountPoint) }.value
         }
     }
 
@@ -161,4 +195,7 @@ struct DriveDetailsPopover: View {
         default: return raw
         }
     }
+
+    private func toggleEFI(_ efi: EFIPartitionInfo) { guard !isProcessingEFI else { return }; isProcessingEFI = true; let mp = drive.mountPoint; Task { try? await StorageHardwareInspector.toggleEFI(bsdName: efi.bsdName, mount: !efi.isMounted); efiInfo = await Task.detached(priority: .utility) { StorageHardwareInspector.efiPartition(forMountPoint: mp) }.value; isProcessingEFI = false } }
+    private func scanFolders() { guard !isScanningFolders else { return }; isScanningFolders = true; let mp = drive.mountPoint; Task { largeFolders = await Task.detached(priority: .userInitiated) { StorageHardwareInspector.topLargestFolders(atMountPoint: mp) }.value; isScanningFolders = false } }
 }

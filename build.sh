@@ -62,7 +62,7 @@ build_target() {
     rm -f "$BUILD_DIR/${APP_NAME}-"*"-${MACSENSE_ARCH}.dmg" "$BUILD_DIR/${APP_NAME}-${MACSENSE_ARCH}.dmg"
 
     echo "   • Версия:    v$APP_VERSION"
-    echo -n "   • MacSense:  "
+    echo -n "   • Архитектура:  "
     lipo -archs "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 
     local HELPER_PATH

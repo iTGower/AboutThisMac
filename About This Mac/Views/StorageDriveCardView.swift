@@ -18,6 +18,7 @@ struct StorageDriveCardView: View {
     @State private var isHovering = false
     @State private var isEjecting = false
     @State private var ejectError: String?
+    @State private var telemetry: SmartDriveTelemetry?
 
     private var percentValue: Double {
         Double(drive.percentage) / 100.0
@@ -84,11 +85,31 @@ struct StorageDriveCardView: View {
                     .lineLimit(1)
             }
             
-            Text(formattedFS)
-                .font(.system(size: 10, weight: .bold))
-                .foregroundColor(.primary.opacity(0.55))
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
+            HStack(spacing: 6) {
+                Text(formattedFS)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(.primary.opacity(0.55))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                if let temp = telemetry?.temperatureCelsius {
+                    let tColor: Color = temp >= 60 ? .red : (temp >= 46 ? .orange : .green)
+                    HStack(spacing: 3) {
+                        Image(systemName: "thermometer.medium").font(.system(size: 9, weight: .bold))
+                        Text("\(temp) °C").font(.system(size: 10, weight: .bold, design: .monospaced))
+                    }
+                    .foregroundColor(tColor).padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(Capsule().fill(tColor.opacity(0.15)))
+                }
+                if let life = telemetry?.lifeRemainingPercent {
+                    let hColor: Color = life <= 20 ? .red : (life <= 50 ? .orange : .mint)
+                    HStack(spacing: 3) {
+                        Image(systemName: "heart.fill").font(.system(size: 8, weight: .bold))
+                        Text("\(life)%").font(.system(size: 10, weight: .bold, design: .monospaced))
+                    }
+                    .foregroundColor(hColor).padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(Capsule().fill(hColor.opacity(0.15)))
+                }
+            }
             
             VStack(spacing: 6) {
                 ProgressView(value: min(percentValue, 1.0), total: 1.0)
@@ -146,6 +167,15 @@ struct StorageDriveCardView: View {
         .onReceive(NotificationCenter.default.publisher(for: .closeCarouselItemPopover)) { _ in
             if showPopover {
                 showPopover = false
+            }
+        }
+        .task(id: drive.mountPoint) {
+            guard !drive.isDiskImage else { return }
+            let mp = drive.mountPoint
+            while !Task.isCancelled {
+                let res = await Task.detached(priority: .utility) { StorageHardwareInspector.liveSmartTelemetry(forMountPoint: mp, forceRefresh: true) }.value
+                if let res { telemetry = res }
+                try? await Task.sleep(nanoseconds: 8_000_000_000)
             }
         }
         .alert(

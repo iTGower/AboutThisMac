@@ -151,6 +151,15 @@ enum StorageHardwareInspector {
             smartItems.append(contentsOf: nvmeExtra.smart)
         }
         
+        if let tel = liveSmartTelemetry(forMountPoint: mountPoint) {
+            if let t = tel.temperatureCelsius { smartItems.append(StorageDetailItem(key: "Temperature", value: "\(t) °C")) }
+            if let life = tel.lifeRemainingPercent { smartItems.append(StorageDetailItem(key: "Drive Life Remaining", value: "\(life)%")) }
+            if let spare = tel.availableSparePercent { smartItems.append(StorageDetailItem(key: "Available Spare", value: "\(spare)%")) }
+            if let r = tel.dataReadFormatted { smartItems.append(StorageDetailItem(key: "Data Read", value: r)) }
+            if let w = tel.dataWrittenFormatted { smartItems.append(StorageDetailItem(key: "Data Written", value: w)) }
+            if let cyc = tel.powerCycles { smartItems.append(StorageDetailItem(key: "Power Cycles", value: "\(cyc)")) }
+            if let hrs = tel.powerOnHours { smartItems.append(StorageDetailItem(key: "Power On Hours", value: "\(hrs) ч")) }
+        }
         return StorageHardwareDetails(hardwareItems: hwItems, smartItems: smartItems)
     }
 
@@ -473,5 +482,171 @@ enum StorageHardwareInspector {
         guard (try? p.run()) != nil else { return "" }
         let d = pipe.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit()
         return String(data: d, encoding: .utf8) ?? ""
+    }
+}
+
+// MARK: - Live SSD/NVMe SMART & Temperature Telemetry
+
+struct SmartDriveTelemetry: Sendable, Equatable {
+    let temperatureCelsius: Int?
+    let lifeRemainingPercent: Int?
+    let availableSparePercent: Int?
+    let powerOnHours: Int?
+    let powerCycles: Int?
+    let dataReadFormatted: String?
+    let dataWrittenFormatted: String?
+    let criticalWarning: Bool
+}
+
+extension StorageHardwareInspector {
+    private nonisolated(unsafe) static var smartCache: [String: (ts: Date, data: SmartDriveTelemetry)] = [:]
+
+    static func liveSmartTelemetry(forMountPoint mountPoint: String, forceRefresh: Bool = false) -> SmartDriveTelemetry? {
+        if !forceRefresh, let c = smartCache[mountPoint], Date().timeIntervalSince(c.ts) < 6.0 { return c.data }
+        guard let session = DASessionCreate(kCFAllocatorDefault),
+              let disk = DADiskCreateFromVolumePath(kCFAllocatorDefault, session, URL(fileURLWithPath: mountPoint) as CFURL),
+              let bsdPtr = DADiskGetBSDName(disk) else { return nil }
+        let bsd = String(cString: bsdPtr).replacingOccurrences(of: #"s\d+$"#, with: "", options: .regularExpression)
+        let desc = DADiskCopyDescription(disk) as? [String: Any]
+        let proto = (desc?[kDADiskDescriptionDeviceProtocolKey as String] as? String) ?? ""
+        let isAppleFabric = proto.localizedCaseInsensitiveContains("Apple Fabric") || mountPoint == "/"
+        let result = querySmartTelemetry(forBSDName: bsd, isAppleFabric: isAppleFabric, isUSB: proto == "USB")
+        if let r = result { smartCache[mountPoint] = (Date(), r) }
+        return result
+    }
+
+    private static func querySmartTelemetry(forBSDName bsdName: String, isAppleFabric: Bool, isUSB: Bool) -> SmartDriveTelemetry? {
+        var temp: Int?; var life: Int?; var spare: Int?; var hours: Int?; var cycles: Int?
+        var readStr: String?; var writtenStr: String?; var warning = false
+
+        let smartctlPaths = ["/opt/homebrew/bin/smartctl", "/usr/local/bin/smartctl"]
+        if let bin = smartctlPaths.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) {
+            let argSets: [[String]] = isUSB
+                ? [["-j", "-A", "/dev/\(bsdName)"], ["-j", "-A", "-d", "sntrealtek", "/dev/\(bsdName)"], ["-j", "-A", "-d", "sntjmicron", "/dev/\(bsdName)"], ["-j", "-A", "-d", "sntasmedia", "/dev/\(bsdName)"], ["-j", "-A", "-d", "sat", "/dev/\(bsdName)"]]
+                : [["-j", "-A", "/dev/\(bsdName)"]]
+            for args in argSets {
+                let p = Process(); let pipe = Pipe()
+                p.executableURL = URL(fileURLWithPath: bin); p.arguments = args
+                p.standardOutput = pipe; p.standardError = FileHandle.nullDevice
+                guard (try? p.run()) != nil else { continue }
+                let d = pipe.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit()
+                if let json = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+                    if let t = (json["temperature"] as? [String: Any])?["current"] as? Int, t > 0, t < 130 { temp = t }
+                    if let nvme = json["nvme_smart_health_information_log"] as? [String: Any] {
+                        if temp == nil, let t = nvme["temperature"] as? Int, t > 0 { temp = t }
+                        if let used = nvme["percentage_used"] as? Int { life = max(0, min(100, 100 - used)) }
+                        if let sp = nvme["available_spare"] as? Int { spare = sp }
+                        if let h = nvme["power_on_hours"] as? Int { hours = h }
+                        if let c = nvme["power_cycles"] as? Int { cycles = c }
+                        if let cw = nvme["critical_warning"] as? Int, cw != 0 { warning = true }
+                        if let duRead = nvme["data_units_read"] as? Double, duRead > 0 {
+                            readStr = ByteCountFormatter.string(fromByteCount: Int64(duRead * 512_000), countStyle: .file)
+                        }
+                        if let duWrite = nvme["data_units_written"] as? Double, duWrite > 0 {
+                            writtenStr = ByteCountFormatter.string(fromByteCount: Int64(duWrite * 512_000), countStyle: .file)
+                        }
+                    }
+                    if let ata = (json["ata_smart_attributes"] as? [String: Any])?["table"] as? [[String: Any]] {
+                        for attr in ata {
+                            let id = attr["id"] as? Int ?? 0
+                            let rawVal = (attr["raw"] as? [String: Any])?["value"] as? Int ?? 0
+                            let val = attr["value"] as? Int ?? 0
+                            if (id == 194 || id == 190), temp == nil { let t = rawVal & 0xFF; if t > 0 && t < 130 { temp = t } }
+                            else if id == 9, hours == nil, rawVal > 0 { hours = rawVal }
+                            else if id == 12, cycles == nil, rawVal > 0 { cycles = rawVal }
+                            else if (id == 177 || id == 231 || id == 233), life == nil, val > 0 && val <= 100 { life = val }
+                        }
+                    }
+                    if temp != nil && life != nil { break }
+                }
+            }
+        }
+
+        if temp == nil || life == nil {
+            let ioData = readIOKitNVMeAndSensors(isAppleFabric: isAppleFabric)
+            if temp == nil { temp = ioData.temp }
+            if life == nil { life = ioData.life }
+            if spare == nil { spare = ioData.spare }
+            if hours == nil { hours = ioData.hours }
+            if cycles == nil { cycles = ioData.cycles }
+            if readStr == nil { readStr = ioData.readStr }
+            if writtenStr == nil { writtenStr = ioData.writtenStr }
+        }
+
+        guard temp != nil || life != nil || hours != nil || writtenStr != nil else { return nil }
+        return SmartDriveTelemetry(temperatureCelsius: temp, lifeRemainingPercent: life, availableSparePercent: spare, powerOnHours: hours, powerCycles: cycles, dataReadFormatted: readStr, dataWrittenFormatted: writtenStr, criticalWarning: warning)
+    }
+
+    private static func readIOKitNVMeAndSensors(isAppleFabric: Bool) -> (temp: Int?, life: Int?, spare: Int?, hours: Int?, cycles: Int?, readStr: String?, writtenStr: String?) {
+        var temp: Int?; var life: Int?; var spare: Int?; var hours: Int?; var cycles: Int?; var readStr: String?; var writtenStr: String?
+        var iter: io_iterator_t = 0
+        if IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IONVMeController"), &iter) == KERN_SUCCESS {
+            defer { IOObjectRelease(iter) }
+            var svc = IOIteratorNext(iter)
+            while svc != 0 {
+                defer { IOObjectRelease(svc); svc = IOIteratorNext(iter) }
+                var propsRef: Unmanaged<CFMutableDictionary>?
+                if IORegistryEntryCreateCFProperties(svc, &propsRef, kCFAllocatorDefault, 0) == KERN_SUCCESS,
+                   let props = propsRef?.takeRetainedValue() as? [String: Any] {
+                    if let smartDict = props["SMART Data"] as? [String: Any] {
+                        if let t = smartDict["Temperature"] as? Int, t > 0 { temp = t > 200 ? t - 273 : t }
+                        if let u = smartDict["Percentage Used"] as? Int { life = max(0, min(100, 100 - u)) }
+                        if let sp = smartDict["Available Spare"] as? Int { spare = sp }
+                        if let h = smartDict["Power On Hours"] as? Int { hours = h }
+                        if let c = smartDict["Power Cycles"] as? Int { cycles = c }
+                    }
+                    if let stats = props["Statistics"] as? [String: Any] {
+                        if let r = stats["Bytes (Read)"] as? Int64, r > 0 { readStr = ByteCountFormatter.string(fromByteCount: r, countStyle: .file) }
+                        if let w = stats["Bytes (Write)"] as? Int64, w > 0 { writtenStr = ByteCountFormatter.string(fromByteCount: w, countStyle: .file) }
+                    }
+                }
+            }
+        }
+        if isAppleFabric && temp == nil { temp = readAppleSiliconNANDTemperature() }
+        return (temp, life, spare, hours, cycles, readStr, writtenStr)
+    }
+
+    private static func readAppleSiliconNANDTemperature() -> Int? {
+        typealias CreateFn = @convention(c) (CFAllocator?) -> CFTypeRef?
+        typealias SetMatchingFn = @convention(c) (CFTypeRef, CFDictionary) -> Void
+        typealias CopyServicesFn = @convention(c) (CFTypeRef) -> CFArray?
+        typealias CopyPropertyFn = @convention(c) (CFTypeRef, CFString) -> CFTypeRef?
+        typealias CopyEventFn = @convention(c) (CFTypeRef, Int64, Int32, Int64) -> CFTypeRef?
+        typealias GetFloatFn = @convention(c) (CFTypeRef, Int32) -> Double
+
+        guard let handle = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_NOW),
+              let symCreate = dlsym(handle, "IOHIDEventSystemClientCreate"),
+              let symMatch = dlsym(handle, "IOHIDEventSystemClientSetMatching"),
+              let symCopySvc = dlsym(handle, "IOHIDEventSystemClientCopyServices"),
+              let symCopyProp = dlsym(handle, "IOHIDServiceClientCopyProperty"),
+              let symCopyEvt = dlsym(handle, "IOHIDServiceClientCopyEvent"),
+              let symFloat = dlsym(handle, "IOHIDEventGetFloatValue") else { return nil }
+
+        let createClient = unsafeBitCast(symCreate, to: CreateFn.self)
+        let setMatching = unsafeBitCast(symMatch, to: SetMatchingFn.self)
+        let copyServices = unsafeBitCast(symCopySvc, to: CopyServicesFn.self)
+        let copyProperty = unsafeBitCast(symCopyProp, to: CopyPropertyFn.self)
+        let copyEvent = unsafeBitCast(symCopyEvt, to: CopyEventFn.self)
+        let getFloat = unsafeBitCast(symFloat, to: GetFloatFn.self)
+
+        guard let client = createClient(kCFAllocatorDefault) else { return nil }
+        let matching: [String: Any] = ["PrimaryUsagePage": 0xFF00, "PrimaryUsage": 5]
+        setMatching(client, matching as CFDictionary)
+        guard let services = copyServices(client) as? [AnyObject] else { return nil }
+
+        var nandTemps: [Double] = []
+        for svc in services {
+            let ref = svc as CFTypeRef
+            guard let name = copyProperty(ref, "Product" as CFString) as? String else { continue }
+            let low = name.lowercased()
+            if low.contains("nand") || low.contains("ssd") || low.contains("nvme") {
+                if let evt = copyEvent(ref, 15, 0, 0) {
+                    let val = getFloat(evt, 15 << 16)
+                    if val > 10.0 && val < 120.0 { nandTemps.append(val) }
+                }
+            }
+        }
+        guard !nandTemps.isEmpty else { return nil }
+        return Int((nandTemps.reduce(0, +) / Double(nandTemps.count)).rounded())
     }
 }

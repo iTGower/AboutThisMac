@@ -258,7 +258,8 @@ extension AudioView {
     private var deviceMenuPicker: some View {
         let currentDevices = selectedTab == 0 ? deviceManager.outputDevices : deviceManager.inputDevices
         let currentSelectedID = selectedTab == 0 ? deviceManager.selectedOutputDeviceID : deviceManager.selectedInputDeviceID
-        let activeDevice = currentDevices.first(where: { $0.id == currentSelectedID })
+        let activeDS = currentSelectedID != 0 ? deviceManager.activeDataSourceID(for: currentSelectedID, isInput: selectedTab == 1) : nil
+        let activeDevice = currentDevices.first(where: { $0.id == currentSelectedID && ($0.dataSourceID == nil || $0.dataSourceID == activeDS) }) ?? currentDevices.first(where: { $0.id == currentSelectedID })
         let activeDeviceName = activeDevice?.name ?? String(localized: "audio.no_devices")
         
         return Button(action: { isDeviceMenuPresented.toggle() }) {
@@ -286,17 +287,12 @@ extension AudioView {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                 } else {
-                    ForEach(currentDevices) { device in
-                        let isSelected = device.id == currentSelectedID
+                    ForEach(currentDevices, id: \.uid) { device in
+                        let isSelected = (device.id == currentSelectedID) && (device.dataSourceID == nil || device.dataSourceID == activeDS)
                         let resolvedName = localizeDeviceName(device.name)
                         
                         Button(action: {
-                            if selectedTab == 0 {
-                                deviceManager.selectedOutputDeviceID = device.id
-                            } else {
-                                deviceManager.selectedInputDeviceID = device.id
-                                deviceManager.activateInputTab()
-                            }
+                            deviceManager.selectDevice(device)
                             isDeviceMenuPresented = false
                         }) {
                             HStack(spacing: 10) {

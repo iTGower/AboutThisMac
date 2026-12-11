@@ -128,7 +128,10 @@ enum SystemReportExporter {
             let free = ByteCountFormatter.string(fromByteCount: v.volumeAvailableCapacityForImportantUsage ?? 0, countStyle: .file)
             let tot = ByteCountFormatter.string(fromByteCount: Int64(total), countStyle: .file)
             let oc = StorageHardwareInspector.efiPartition(forMountPoint: url.path)?.openCoreVersion.map { " · \($0)" } ?? ""
-            return "**\(name)** (`\(url.path)`) — \(v.volumeLocalizedFormatDescription ?? "APFS"): \(free) free / \(tot) total\(oc)"
+            let tel = StorageHardwareInspector.liveSmartTelemetry(forMountPoint: url.path)
+            let tempStr = tel?.temperatureCelsius != nil ? " · \(tel!.temperatureCelsius!) °C" : ""
+            let lifeStr = tel?.lifeRemainingPercent != nil ? " · Health \(tel!.lifeRemainingPercent!)%" : ""
+            return "**\(name)** (`\(url.path)`) — \(v.volumeLocalizedFormatDescription ?? "APFS"): \(free) free / \(tot) total\(tempStr)\(lifeStr)\(oc)"
         }
     }
 

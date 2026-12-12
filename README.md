@@ -2,58 +2,151 @@
 
 **English** | [Русский](README.ru.md)
 
-![macOS](https://img.shields.io/badge/macOS-15.0%2B-blue)
-![Architecture](https://img.shields.io/badge/arch-arm64%20%7C%20x86__64-lightgrey)
-![Swift](https://img.shields.io/badge/Swift-6-orange)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
-[![Build Status](https://github.com/iTGower/AboutThisMac/actions/workflows/build.yml/badge.svg)](https://github.com/iTGower/AboutThisMac/actions/workflows/build.yml)
-
+![macOS](https://shields.io)
+![Architecture](https://shields.io)
+![Swift](https://shields.io)
+[![License: MIT](https://shields.io)](LICENSE)
+[![Build Status](https://github.com)](https://github.com)
 
 **Your Mac. At a glance.**
-
-A native macOS utility styled after the classic "About This Mac" window, expanded with real-time hardware sensors, power consumption metrics, custom fan curve controls, and detailed audio/display management.
+A native macOS utility styled after the classic "About This Mac" window, expanded with real-time hardware sensors, live SSD/NVMe SMART temperature telemetry, custom fan curve controls, and deep audio, display, network, and storage diagnostics.
 
 ---
 
-## Screenshots
+## Overview
 
-| System Overview | Displays |
-| :---: | :---: |
-| ![Overview](screenshots/overview.png) | ![Displays](screenshots/displays.png) |
+Get an instant summary of your Mac hardware and software: macOS release & build number, exact model identifier, CPU core count, unified/system memory, GPU with Metal version, connected displays, startup disk, bootloader (`Apple iBoot` / `OpenCore`), and one-click serial number privacy toggle.
 
-| Storage | Audio Devices |
-| :---: | :---: |
-| ![Storage](screenshots/storage.png) | ![Audio](screenshots/audio.png) |
+<p align="center">
+  <img src="screenshots/overview.png" alt="System Overview" width="760">
+</p>
 
-| Sensors & Power | Custom Fan Curve Control |
-| :---: | :---: |
-| ![Sensors](screenshots/sensors.png) | ![Fan Control](screenshots/fan-control.png) |
-
-| Network | Bluetooth Devices |
-| :---: | :---: |
-| ![Network](screenshots/network.png) | ![Bluetooth](screenshots/bluetooth.png) |
-
-| Support | Language Switcher |
-| :---: | :---: |
-| ![Support](screenshots/support.png) | ![Language](screenshots/language.png) |
 ---
 
-## Features
+## Displays
 
-* **Comprehensive System Overview:** Displays macOS version & build, exact Mac model identifier, CPU cores, RAM type, GPU (Metal version), display resolution, startup disk, bootloader (Apple iBoot), and toggleable serial number visibility.
-* **Real-Time Sensors & Power Monitoring:** Live temperature tracking for CPU, GPU, Apple SSD, RAM, Wi-Fi module, and airflow, alongside real-time CPU/GPU/Total wattage metrics and temperature history graphs.
-* **Advanced Cooling Control (`FanHelper`):** View live fan RPM and switch between **Auto**, **Manual**, or a customizable **4-point temperature/speed curve**.
-* **Audio Device Manager:** Switch input/output devices (Bluetooth, DisplayPort, HDMI, USB, built-in speakers), adjust volume, and inspect device connection details.
-* **Bluetooth Manager:** Inspect local Bluetooth controller status & MAC address, paired devices, connection states, battery levels, and signal strength (RSSI).
-* **Displays, Storage, Network & Support:** Dedicated tabs for quick hardware diagnostics.
-* **Built-in Multi-Language Support:** Instant in-app language switching (English, Français, Deutsch, Italiano, Русский, Español).
+Inspect all connected monitors with native & scaled UI resolutions, refresh rates (60 Hz up to 240 Hz+), physical dimensions, PPI, HDR/EDR headroom, and transport interfaces (`DisplayPort`, `HDMI`, `USB-C`, `Thunderbolt`).
+
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/displays-1.png" alt="Primary Display"></td>
+    <td width="50%"><img src="screenshots/displays-2.png" alt="High Refresh Rate Display"></td>
+  </tr>
+</table>
+
+### Display Details Popover
+
+Click any display card to open a detailed specification popover with native resolution, color profile, pixel density, HDR headroom, and Vendor/Model IDs.
+
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/displays-popover-1.png" alt="LG 5K Display Details"></td>
+    <td width="50%"><img src="screenshots/displays-popover-2.png" alt="240Hz HDR Display Details"></td>
+  </tr>
+</table>
+
+---
+
+## Storage
+
+Get a clear picture of your connected disks — including installed macOS versions, available space, usage bar, live **SSD/NVMe SMART temperature (`°C`)** badges, **Thunderbolt / USB4 buses**, and mounted disk images.
+
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/storage-1.png" alt="Startup Disk"></td>
+    <td width="50%"><img src="screenshots/storage-2.png" alt="Internal Apple Fabric SSD"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="screenshots/storage-3.png" alt="External USB Storage"></td>
+    <td width="50%"><img src="screenshots/storage-4.png" alt="Secondary macOS Volume"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="screenshots/storage-tb.png" alt="Thunderbolt / USB4 Bus"></td>
+    <td width="50%"><img src="screenshots/storage-dmg.png" alt="Mounted Disk Image"></td>
+  </tr>
+</table>
+
+### Drive Details & SMART Popover
+
+Click any volume to inspect its mount point, file system, bus protocol & speed, BSD identifier, hardware model, firmware revision, serial number, live **NVMe SMART telemetry**, and one-click **Mount/Unmount EFI** controls.
+
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/storage-popover-usb.png" alt="USB Drive Details Popover"></td>
+    <td width="50%"><img src="screenshots/storage-popover-nvme.png" alt="Apple NVMe SMART Details Popover"></td>
+  </tr>
+</table>
+
+---
+
+## Audio
+
+Switch output and input devices (`Built-in`, `USB`, `DisplayPort`, `HDMI`, `Bluetooth`), select multi-source hardware inputs (`Line In` / `Mic-In`), adjust volume and stereo balance, change sample rates, and monitor a calibrated `-46...0 dB` live microphone input level meter.
+
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/audio-output-1.png" alt="USB Audio Output"></td>
+    <td width="50%"><img src="screenshots/audio-output-2.png" alt="USB-C Audio & Sample Rate"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="screenshots/audio-output-3.png" alt="Built-in Mac mini Speakers"></td>
+    <td width="50%"><img src="screenshots/audio-output-list.png" alt="Output Device Selector"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="screenshots/audio-input.png" alt="Microphone Live Input Level"></td>
+    <td width="50%"><img src="screenshots/audio-input-list.png" alt="Input Device Selector"></td>
+  </tr>
+</table>
+
+---
+
+## Sensors & Cooling Control
+
+Monitor real-time temperatures across CPU, GPU, Apple SSD, RAM, and Wi-Fi modules alongside live CPU/GPU/Total wattage, temperature history graphs, and custom **4-point fan curve** controls via `FanHelper`.
+
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/sensors.png" alt="Thermal Sensors"></td>
+    <td width="50%"><img src="screenshots/sensors-power.png" alt="Power & Temperature History"></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="screenshots/fan-control.png" alt="Custom 4-Point Fan Curve" width="760">
+</p>
+
+---
+
+## Network & Diagnostics
+
+Inspect active Ethernet and Wi-Fi interfaces with human-readable controller chipsets (e.g. `Apple / Broadcom BCM4388 Wi-Fi 6E`), real-time download/upload throughput, live gateway & `1.1.1.1` **Ping / Jitter / Packet Loss** diagnostics, quick DNS switcher, and AirDrop/AWDL status.
+
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/network-1.png" alt="Network Throughput & Ping"></td>
+    <td width="50%"><img src="screenshots/network-2.png" alt="Ethernet Controller & Quick DNS"></td>
+  </tr>
+</table>
+
+---
+
+## Bluetooth & Support
+
+View local Bluetooth controller chipset, firmware, transport, MAC address, and paired device battery/RSSI levels — plus export full hardware diagnostic reports (`⌘⇧E`) and check for GitHub updates in the Support tab.
+
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/bluetooth.png" alt="Bluetooth Controller & Devices"></td>
+    <td width="50%"><img src="screenshots/support.png" alt="Support & System Report Export"></td>
+  </tr>
+</table>
+
+---
 
 ## System Requirements
 
 * **OS:** macOS 15.0 (Sequoia) or later
-* **Architecture:** Apple Silicon (M1 / M2 / M3 / M4 and newer) or Intel processors
-
----
+* **Architecture:** Apple Silicon (M1 / M2 / M3 / M4 and newer) or Intel processors (including OpenCore Hackintosh)
 
 ## Installation
 
@@ -64,10 +157,11 @@ A native macOS utility styled after the classic "About This Mac" window, expande
 2. Open the downloaded `.dmg` file and drag **About This Mac** into your **Applications** folder.
 
 <p align="center">
-  <img src="screenshots/dmg-installer.png" alt="DMG Installer" width="600">
+  <img src="screenshots/dmg-installer.png" alt="DMG Installer" width="640">
 </p>
 
 ### First Launch (Gatekeeper)
+
 Because this app is not notarized with a paid Apple Developer certificate, macOS may block it on first launch:
 * **Option 1 (System Settings):** Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
 * **Option 2 (Terminal):** Remove the quarantine attribute by running:
@@ -75,37 +169,22 @@ Because this app is not notarized with a paid Apple Developer certificate, macOS
   xattr -cr "/Applications/About This Mac.app"
   ```
 
----
+### Microphone Input Level Meter on Hackintosh (AMFI Disabled)
+
+On Hackintosh setups booting with `amfi_get_out_of_my_way=1`, macOS suppresses the microphone permission prompt for ad-hoc signed apps. To grant microphone access manually in Terminal and relaunch the app:
+
+```bash
+sqlite3 ~/Library/Application\ Support/com.apple.TCC/TCC.db "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServiceMicrophone', 'com.opusit.About-This-Mac', 0, 2, 4, 1, 0);"
+```
 
 ## Building from Source
 
-You can build the `.dmg` installers locally using the included build script.
-
-### Prerequisites
-* Xcode (with macOS 15 SDK)
-* Python 3 and `dmgbuild`:
-  ```bash
-  pip3 install dmgbuild
-  ```
-
-### Build Instructions
-Clone the repository and execute `build.sh`:
-
 ```bash
 git clone https://github.com
-cd About-This-Mac
+cd AboutThisMac
 chmod +x build.sh
-
-# Build all targets (arm64, x86_64, universal)
 ./build.sh
-
-# Or build a specific architecture only
-./build.sh arm64
 ```
-
-The compiled `.dmg` packages and `RELEASE_NOTES.md` will be generated inside the `build_output/` directory.
-
----
 
 ## License
 
@@ -113,4 +192,5 @@ This project is licensed under the MIT License — see the [LICENSE](LICENSE) fi
 
 ## Author
 
-**Made by opusiT** **2026 iTGower**([@iTGower](https://github.com/iTGower)) & **2024 Perez987** ([@Perez987](https://github.com/perez987))
+**Made by opusiT**
+**2026 iTGower** ([@iTGower](https://github.com)) & **2024 Perez987** ([@Perez987](https://github.com))

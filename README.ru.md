@@ -2,11 +2,6 @@
 
 [English](README.md) | **Русский**
 
-![macOS](https://shields.io15.0%2B-blue)
-![Architecture](https://shields.io)
-![Swift](https://shields.io)
-[![License: MIT](https://shields.io)](LICENSE)
-[![Build Status](https://github.comAboutThisMac/actions/workflows/build.yml/badge.svg)](https://github.comAboutThisMac/actions/workflows/build.yml)
 
 **Ваш Mac. С первого взгляда.**
 Нативная утилита для macOS в стиле классического окна «Об этом Mac», расширенная мониторингом аппаратных сенсоров в реальном времени, живой телеметрией SMART-температур SSD/NVMe, настройкой кривой вентиляторов и глубокой диагностикой звука, дисплеев, сети и накопителей.

@@ -2,11 +2,11 @@
 
 **English** | [Русский](README.ru.md)
 
-![macOS](https://shields.io15.0%2B-blue)
-![Architecture](https://shields.io)
-![Swift](https://shields.io)
-[![License: MIT](https://shields.io)](LICENSE)
-[![Build Status](https://github.comAboutThisMac/actions/workflows/build.yml/badge.svg)](https://github.comAboutThisMac/actions/workflows/build.yml)
+![macOS](https://img.shields.io/badge/macOS-15.0%2B-blue)
+![Architecture](https://img.shields.io/badge/arch-arm64%20%7C%20x86__64-lightgrey)
+![Swift](https://img.shields.io/badge/Swift-6-orange)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Build Status](https://github.com/iTGower/AboutThisMac/actions/workflows/build.yml/badge.svg)](https://github.com/iTGower/AboutThisMac/actions/workflows/build.yml)
 
 **Your Mac. At a glance.**
 A native macOS utility styled after the classic "About This Mac" window, expanded with real-time hardware sensors, live SSD/NVMe SMART temperature telemetry, custom fan curve controls, and deep audio, display, network, and storage diagnostics.

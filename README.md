@@ -145,7 +145,7 @@ View local Bluetooth controller chipset, firmware, transport, MAC address, and p
 
 ## System Requirements
 
-* **OS:** macOS 15.0 (Sequoia) or later
+* **OS:** macOS 15.6 (Sequoia) or later
 * **Architecture:** Apple Silicon (M1 / M2 / M3 / M4 and newer) or Intel processors (including OpenCore Hackintosh)
 
 ## Installation

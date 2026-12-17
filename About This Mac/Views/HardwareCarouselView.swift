@@ -33,6 +33,12 @@ struct HardwareCarouselView<Item: Identifiable, Content: View>: View {
     
     @ViewBuilder let content: (Item) -> Content
     
+    private final class MonitorBox {
+        var onScroll: ((NSEvent) -> Void)?
+        var onKeyDown: ((NSEvent) -> Bool)?
+    }
+    
+    @State private var monitorBox = MonitorBox()
     @State private var eventMonitor: Any?
     @State private var lastSwipeTime: Date = .distantPast
     
@@ -80,7 +86,7 @@ struct HardwareCarouselView<Item: Identifiable, Content: View>: View {
                 }
             }
             .padding(.horizontal, 8)
-
+            
             if items.count > 1 {
                 HStack(spacing: 6) {
                     ForEach(0..<items.count, id: \.self) { index in
@@ -101,7 +107,13 @@ struct HardwareCarouselView<Item: Identifiable, Content: View>: View {
             }
         }
         .onAppear {
+            monitorBox.onScroll = handleScrollWheel
+            monitorBox.onKeyDown = handleKeyDown
             setupEventMonitors()
+        }
+        .onChange(of: items.count) { _, _ in
+            monitorBox.onScroll = handleScrollWheel
+            monitorBox.onKeyDown = handleKeyDown
         }
         .onDisappear {
             removeEventMonitors()
@@ -183,14 +195,17 @@ struct HardwareCarouselView<Item: Identifiable, Content: View>: View {
     // MARK: - Trackpad & Keyboard Events
     
     private func setupEventMonitors() {
+        monitorBox.onScroll = handleScrollWheel
+        monitorBox.onKeyDown = handleKeyDown
         guard eventMonitor == nil else { return }
+        let box = monitorBox
         eventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .keyDown]) { event in
             switch event.type {
             case .scrollWheel:
-                handleScrollWheel(event)
+                box.onScroll?(event)
                 return event
             case .keyDown:
-                return handleKeyDown(event) ? nil : event
+                return (box.onKeyDown?(event) ?? false) ? nil : event
             default:
                 return event
             }
@@ -219,7 +234,7 @@ struct HardwareCarouselView<Item: Identifiable, Content: View>: View {
         }
         
         let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        let relevantModifiers = modifiers.subtracting([.numericPad, .function])
+        let relevantModifiers = modifiers.subtracting([.numericPad, .function, .capsLock])
         
         guard relevantModifiers == .option else {
             return false

@@ -665,6 +665,7 @@ private struct DisplayDetailsPopover: View {
                     .font(.system(size: 13, weight: .bold))
             }
             Divider()
+                .opacity(0)
             if display.detailedInfo.isEmpty {
                 Text(NSLocalizedString("displays.no_additional_info", comment: ""))
                     .font(.system(size: 12))
@@ -673,7 +674,9 @@ private struct DisplayDetailsPopover: View {
                 detailsGrid(items: display.detailedInfo)
             }
             if !display.gpuInfo.isEmpty {
-                Divider().padding(.top, 2)
+                Divider()
+                    .opacity(0)
+                    .padding(.top, 2)
                 HStack(spacing: 8) {
                     Image(systemName: "cpu")
                         .font(.system(size: 14, weight: .semibold))

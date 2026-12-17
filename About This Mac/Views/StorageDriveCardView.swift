@@ -19,7 +19,7 @@ struct StorageDriveCardView: View {
     @State private var isEjecting = false
     @State private var ejectError: String?
     @State private var telemetry: SmartDriveTelemetry?
-
+    
     private var percentValue: Double {
         Double(drive.percentage) / 100.0
     }
@@ -52,7 +52,7 @@ struct StorageDriveCardView: View {
         guard !drive.isStartup else { return false }
         return drive.isDiskImage || StorageHardwareInspector.isEjectable(mountPoint: drive.mountPoint)
     }
-
+    
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: drive.symbolName)
@@ -75,40 +75,22 @@ struct StorageDriveCardView: View {
                 if let os = drive.osVersion, !os.isEmpty {
                     Text(os)
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(.primary.opacity(0.55))
+                        .foregroundStyle(.primary.opacity(0.45))
                         .lineLimit(1)
                 }
                 
                 Text("\(drive.size) (\(drive.available) \(NSLocalizedString("storage.available", comment: "")))")
                     .font(.system(size: 12))
-                    .foregroundColor(.primary.opacity(0.85))
+                    .foregroundColor(.primary.opacity(0.8))
                     .lineLimit(1)
             }
             
             HStack(spacing: 6) {
                 Text(formattedFS)
                     .font(.system(size: 10, weight: .bold))
-                    .foregroundColor(.primary.opacity(0.55))
+                    .foregroundStyle(.primary.opacity(0.45))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                if let temp = telemetry?.temperatureCelsius {
-                    let tColor: Color = temp >= 60 ? .red : (temp >= 46 ? .orange : .green)
-                    HStack(spacing: 3) {
-                        Image(systemName: "thermometer.medium").font(.system(size: 9, weight: .bold))
-                        Text("\(temp) °C").font(.system(size: 10, weight: .bold, design: .monospaced))
-                    }
-                    .foregroundColor(tColor).padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Capsule().fill(tColor.opacity(0.15)))
-                }
-                if let life = telemetry?.lifeRemainingPercent {
-                    let hColor: Color = life <= 20 ? .red : (life <= 50 ? .orange : .mint)
-                    HStack(spacing: 3) {
-                        Image(systemName: "heart.fill").font(.system(size: 8, weight: .bold))
-                        Text("\(life)%").font(.system(size: 10, weight: .bold, design: .monospaced))
-                    }
-                    .foregroundColor(hColor).padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Capsule().fill(hColor.opacity(0.15)))
-                }
             }
             
             VStack(spacing: 6) {
@@ -119,7 +101,7 @@ struct StorageDriveCardView: View {
                 
                 Text(String(format: "%d%%", drive.percentage))
                     .font(.system(size: 14, weight: .regular))
-                    .foregroundColor(.primary)
+                    .foregroundColor(.primary.opacity(0.75))
             }
             .padding(.bottom, 4)
         }
@@ -159,16 +141,14 @@ struct StorageDriveCardView: View {
         .popover(isPresented: $showPopover, arrowEdge: .bottom) {
             DriveDetailsPopover(drive: drive, cachedDetails: $cachedDetails)
         }
-        .onReceive(NotificationCenter.default.publisher(for: .toggleCarouselItemPopover)) { notification in
-            if let targetID = notification.object as? AnyHashable, targetID == AnyHashable(drive.id) {
-                showPopover.toggle()
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .closeCarouselItemPopover)) { _ in
-            if showPopover {
-                showPopover = false
-            }
-        }
+        .onReceive(
+            NotificationCenter.default.publisher(for: .toggleCarouselItemPopover),
+            perform: handlePopoverToggle
+        )
+        .onReceive(
+            NotificationCenter.default.publisher(for: .closeCarouselItemPopover),
+            perform: handlePopoverClose
+        )
         .task(id: drive.mountPoint) {
             guard !drive.isDiskImage else { return }
             let mp = drive.mountPoint
@@ -186,7 +166,21 @@ struct StorageDriveCardView: View {
             Text(ejectError ?? "")
         }
     }
-
+    
+    // MARK: - Helpers
+    
+    private func handlePopoverToggle(_ notification: Notification) {
+        if let targetID = notification.object as? String, targetID == "drive-\(drive.id)" {
+            showPopover.toggle()
+        }
+    }
+    
+    private func handlePopoverClose(_ notification: Notification) {
+        if showPopover {
+            showPopover = false
+        }
+    }
+    
     private func ejectDrive() {
         guard !isEjecting else { return }
         isEjecting = true
@@ -209,7 +203,7 @@ private struct EjectButton: View {
     let isEjecting: Bool
     let action: () -> Void
     @State private var isHovering = false
-
+    
     var body: some View {
         Button(action: action) {
             Group {

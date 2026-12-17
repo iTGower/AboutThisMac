@@ -305,13 +305,19 @@ final class HCDriveManager: ObservableObject, @unchecked Sendable {
         }
         
         let marketing = dict["ProductMarketingName"] as? String
-            ?? dict["ProductName"] as? String
-            ?? "macOS"
+        ?? dict["ProductName"] as? String
+        ?? "macOS"
         let version = dict["ProductUserVisibleVersion"] as? String
-            ?? dict["ProductVersion"] as? String
-            ?? ""
-            
-        return version.isEmpty ? nil : "\(marketing) \(version)"
+        ?? dict["ProductVersion"] as? String
+        ?? ""
+        
+        guard !version.isEmpty else { return nil }
+        
+        if let build = dict["ProductBuildVersion"] as? String, !build.isEmpty {
+            return "\(marketing) \(version) (\(build))"
+        }
+        
+        return "\(marketing) \(version)"
     }
 }
 // Older name of the class, still used by HardwareCollector, Tooltips and the Overview tab.

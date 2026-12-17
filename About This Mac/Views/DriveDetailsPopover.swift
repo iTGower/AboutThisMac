@@ -20,38 +20,39 @@ struct DriveDetailsPopover: View {
     @State private var showFolders = false
     @State private var largeFolders: [FolderSizeItem]?
     @State private var isScanningFolders = false
-
+    
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Image(systemName: drive.symbolName)
                     .font(.system(size: 15, weight: .semibold))
                     .frame(width: 20, height: 20)
-
+                
                 Text(drive.name)
                     .font(.system(size: 13, weight: .bold))
             }
-
+            
             Divider()
-
+                .opacity(0)
             detailsGrid(items: baseItems + (cachedDetails?.hardwareItems ?? []))
-
+            
             if let smartItems = cachedDetails?.smartItems, !smartItems.isEmpty {
                 Divider()
+                    .opacity(0)
                     .padding(.top, 2)
-
+                
                 HStack(spacing: 8) {
                     Image(systemName: "heart.text.square")
                         .font(.system(size: 14, weight: .semibold))
                         .frame(width: 20, height: 20)
-
+                    
                     Text(drive.connectionProtocol == "USB" || drive.connectionProtocol == "SATA" ? "S.M.A.R.T." : "NVMe SMART")
                         .font(.system(size: 13, weight: .bold))
                 }
-
+                
                 detailsGrid(items: smartItems)
             }
-
+            
             if cachedDetails == nil {
                 HStack(spacing: 8) {
                     ProgressView()
@@ -61,12 +62,14 @@ struct DriveDetailsPopover: View {
                         .foregroundColor(.secondary)
                 }
             }
-
+            
             Divider()
+                .opacity(0)
                 .padding(.top, 2)
-
+            
             if let efi = efiInfo {
                 Divider()
+                    .opacity(0)
                 HStack(spacing: 6) {
                     Text("EFI (\(efi.bsdName))").font(.system(size: 11, weight: .semibold, design: .monospaced)).foregroundColor(.secondary)
                     if let oc = efi.openCoreVersion {
@@ -83,6 +86,7 @@ struct DriveDetailsPopover: View {
             }
             if showFolders {
                 Divider()
+                    .opacity(0)
                 if isScanningFolders { ProgressView().controlSize(.small) }
                 else if let folders = largeFolders {
                     ForEach(folders) { f in
@@ -117,7 +121,7 @@ struct DriveDetailsPopover: View {
             efiInfo = await Task.detached(priority: .utility) { StorageHardwareInspector.efiPartition(forMountPoint: mountPoint) }.value
         }
     }
-
+    
     private func openDiskUtility() {
         dismiss()
         let bundleID = "com.apple.DiskUtility"
@@ -128,7 +132,7 @@ struct DriveDetailsPopover: View {
         let fallbackURL = URL(fileURLWithPath: "/System/Applications/Utilities/Disk Utility.app")
         NSWorkspace.shared.openApplication(at: fallbackURL, configuration: NSWorkspace.OpenConfiguration())
     }
-
+    
     private var baseItems: [StorageDetailItem] {
         [
             StorageDetailItem(key: NSLocalizedString("storage.key.mount_point", value: "Mount Point", comment: ""), value: drive.mountPoint),
@@ -136,7 +140,7 @@ struct DriveDetailsPopover: View {
             StorageDetailItem(key: NSLocalizedString("storage.key.protocol", value: "Protocol", comment: ""), value: drive.connectionProtocol)
         ]
     }
-
+    
     @ViewBuilder
     private func detailsGrid(items: [StorageDetailItem]) -> some View {
         Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
@@ -146,7 +150,7 @@ struct DriveDetailsPopover: View {
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(.secondary)
                         .gridColumnAlignment(.trailing)
-
+                    
                     Text(localizeValue(item.value))
                         .font(.system(size: 12))
                         .foregroundColor(.primary)
@@ -157,9 +161,9 @@ struct DriveDetailsPopover: View {
             }
         }
     }
-
+    
     // MARK: - Localization Helpers
-
+    
     private func localizeKey(_ raw: String) -> String {
         switch raw {
         case "BSD Name": return NSLocalizedString("storage.key.bsd_name", comment: "")
@@ -182,7 +186,7 @@ struct DriveDetailsPopover: View {
         default: return raw
         }
     }
-
+    
     private func localizeValue(_ raw: String) -> String {
         if raw.hasSuffix(" Bytes") {
             let number = raw.replacingOccurrences(of: " Bytes", with: "")
@@ -195,7 +199,7 @@ struct DriveDetailsPopover: View {
         default: return raw
         }
     }
-
+    
     private func toggleEFI(_ efi: EFIPartitionInfo) { guard !isProcessingEFI else { return }; isProcessingEFI = true; let mp = drive.mountPoint; Task { try? await StorageHardwareInspector.toggleEFI(bsdName: efi.bsdName, mount: !efi.isMounted); efiInfo = await Task.detached(priority: .utility) { StorageHardwareInspector.efiPartition(forMountPoint: mp) }.value; isProcessingEFI = false } }
     private func scanFolders() { guard !isScanningFolders else { return }; isScanningFolders = true; let mp = drive.mountPoint; Task { largeFolders = await Task.detached(priority: .userInitiated) { StorageHardwareInspector.topLargestFolders(atMountPoint: mp) }.value; isScanningFolders = false } }
 }

@@ -3,14 +3,14 @@ import SwiftUI
 
 enum StorageCarouselEntry: Identifiable {
     case drive(DriveItem)
-    case optical(OpticalDriveItem)
-    case thunderbolt(ThunderboltBusItem)
-
+    case optical(Int, OpticalDriveItem)
+    case thunderbolt(Int, ThunderboltBusItem)
+    
     var id: String {
         switch self {
         case .drive(let d): return "drive-\(d.id)"
-        case .optical(let o): return "opt-\(o.id)"
-        case .thunderbolt(let t): return "tb-\(t.id)"
+        case .optical(let idx, let o): return "opt-\(idx)-\(o.id)"
+        case .thunderbolt(let idx, let t): return "tb-\(idx)-\(t.id)"
         }
     }
 }
@@ -22,13 +22,13 @@ struct StorageView: View {
     @State private var detailsCache: [String: StorageHardwareDetails] = [:]
     @State private var opticalDrives: [OpticalDriveItem] = []
     @State private var thunderboltBuses: [ThunderboltBusItem] = []
-
+    
     private var entries: [StorageCarouselEntry] {
         driveManager.drives.map { .drive($0) }
-        + opticalDrives.map { .optical($0) }
-        + thunderboltBuses.map { .thunderbolt($0) }
+        + opticalDrives.enumerated().map { .optical($0.offset, $0.element) }
+        + thunderboltBuses.filter { !$0.connectedDevices.isEmpty }.enumerated().map { .thunderbolt($0.offset, $0.element) }
     }
-
+    
     var body: some View {
         VStack(spacing: 0) {
             if entries.isEmpty {
@@ -39,12 +39,12 @@ struct StorageView: View {
                     switch entry {
                     case .drive(let drive):
                         StorageDriveCardView(drive: drive, isAnimated: isAnimated, cachedDetails: $detailsCache[drive.mountPoint])
-                    case .optical(let drive):
-                        OpticalDriveCardView(drive: drive, isAnimated: isAnimated) {
+                    case .optical(let idx, let drive):
+                        OpticalDriveCardView(entryID: "opt-\(idx)-\(drive.id)", drive: drive, isAnimated: isAnimated) {
                             StorageHardwareInspector.invalidateBusCache(); reloadPeripherals()
                         }
-                    case .thunderbolt(let bus):
-                        ThunderboltBusCardView(bus: bus, isAnimated: isAnimated)
+                    case .thunderbolt(let idx, let bus):
+                        ThunderboltBusCardView(entryID: "tb-\(idx)-\(bus.id)", bus: bus, isAnimated: isAnimated)
                     }
                 }
                 Spacer()
@@ -60,7 +60,7 @@ struct StorageView: View {
             detailsCache = detailsCache.filter { active.contains($0.key) }
         }
     }
-
+    
     private func reloadPeripherals() {
         Task {
             let res = await Task.detached(priority: .utility) { StorageHardwareInspector.collectOpticalAndThunderbolt() }.value
@@ -70,9 +70,9 @@ struct StorageView: View {
 }
 
 private struct OpticalDriveCardView: View {
-    let drive: OpticalDriveItem; let isAnimated: Bool; let onRefresh: () -> Void
+    let entryID: String; let drive: OpticalDriveItem; let isAnimated: Bool; let onRefresh: () -> Void
     @State private var showPopover = false; @State private var isHovering = false; @State private var isEjecting = false
-
+    
     var body: some View {
         VStack(spacing: 12) {
             Group {
@@ -120,14 +120,27 @@ private struct OpticalDriveCardView: View {
                 if let w = drive.writeCapabilities { Text("\(NSLocalizedString("storage.write_support", value: "Write", comment: "")): \(w)").font(.system(size: 12)) }
             }.padding(16).frame(minWidth: 300, maxWidth: 400)
         }
+        .help(NSLocalizedString("storage.card_tooltip", value: "Нажмите или ⌥↵ для подробностей", comment: "Storage card details tooltip"))
+        .onReceive(NotificationCenter.default.publisher(for: .toggleCarouselItemPopover), perform: handlePopoverToggle)
+        .onReceive(NotificationCenter.default.publisher(for: .closeCarouselItemPopover), perform: handlePopoverClose)
+    }
+    
+    private func handlePopoverToggle(_ notification: Notification) {
+        if let targetID = notification.object as? String, targetID == entryID {
+            showPopover.toggle()
+        }
+    }
+    
+    private func handlePopoverClose(_ notification: Notification) {
+        if showPopover { showPopover = false }
     }
 }
 
 private struct ThunderboltBusCardView: View {
-    let bus: ThunderboltBusItem; let isAnimated: Bool
+    let entryID: String; let bus: ThunderboltBusItem; let isAnimated: Bool
     @State private var showPopover = false; @State private var isHovering = false
     private var hasDevices: Bool { !bus.connectedDevices.isEmpty }
-
+    
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: "bolt.horizontal")
@@ -170,6 +183,19 @@ private struct ThunderboltBusCardView: View {
                 }
             }.padding(16).frame(minWidth: 300, maxWidth: 400)
         }
+        .help(NSLocalizedString("storage.card_tooltip", value: "Нажмите или ⌥↵ для подробностей", comment: "Storage card details tooltip"))
+        .onReceive(NotificationCenter.default.publisher(for: .toggleCarouselItemPopover), perform: handlePopoverToggle)
+        .onReceive(NotificationCenter.default.publisher(for: .closeCarouselItemPopover), perform: handlePopoverClose)
+    }
+    
+    private func handlePopoverToggle(_ notification: Notification) {
+        if let targetID = notification.object as? String, targetID == entryID {
+            showPopover.toggle()
+        }
+    }
+    
+    private func handlePopoverClose(_ notification: Notification) {
+        if showPopover { showPopover = false }
     }
 }
 

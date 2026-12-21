@@ -7,6 +7,7 @@
 ![Swift](https://img.shields.io/badge/Swift-6-orange)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 [![Build Status](https://github.com/iTGower/AboutThisMac/actions/workflows/build.yml/badge.svg)](https://github.com/iTGower/AboutThisMac/actions/workflows/build.yml)
+![Downloads](https://img.shields.io/github/downloads/ITGower/AboutThisMac/total?style=flat&label=Downloads)
 
 **Your Mac. At a glance.**
 A native macOS utility styled after the classic "About This Mac" window, expanded with real-time hardware sensors, live SSD/NVMe SMART temperature telemetry, custom fan curve controls, and deep audio, display, network, and storage diagnostics.

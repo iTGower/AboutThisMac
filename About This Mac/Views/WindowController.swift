@@ -4,13 +4,10 @@
 //
 //  Shared observable state for the SwiftUI-based main interface.
 //
-
 import Foundation
 import AppKit
 import SwiftUI
-
 // MARK: - Navigation Sections
-
 enum AppSection: String, CaseIterable, Identifiable {
     case overview
     case displays
@@ -19,6 +16,7 @@ enum AppSection: String, CaseIterable, Identifiable {
     case thermal
     case network
     case bluetooth
+    case usb
     case support
     
     var id: String {
@@ -45,6 +43,7 @@ enum AppSection: String, CaseIterable, Identifiable {
             case .thermal: return NSLocalizedString("segment.title.thermal", comment: "Thermal Sensors")
             case .network: return NSLocalizedString("segment.title.network", comment: "Network")
             case .bluetooth: return NSLocalizedString("segment.title.bluetooth", comment: "Bluetooth")
+            case .usb: return NSLocalizedString("segment.title.usb", value: "USB", comment: "USB")
             case .support: return NSLocalizedString("segment.title.support", comment: "Support")
             }
         }
@@ -58,6 +57,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .thermal: return "gauge.with.needle"
         case .network: return "network"
         case .bluetooth: return "wave.3.right"
+        case .usb: return "cable.connector"
         case .support: return "questionmark.circle"
         }
     }
@@ -71,13 +71,12 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .thermal: return NSLocalizedString("segment.tooltip.thermal", comment: "Thermal sensors tooltip")
         case .network: return NSLocalizedString("segment.tooltip.network", comment: "Network tooltip")
         case .bluetooth: return NSLocalizedString("segment.tooltip.bluetooth", comment: "Bluetooth tooltip")
+        case .usb: return NSLocalizedString("segment.tooltip.usb", value: "USB Controllers & Devices", comment: "USB tooltip")
         case .support: return NSLocalizedString("segment.tooltip.support", comment: "Support tooltip")
         }
     }
 }
-
 // MARK: - App State
-
 /// Shared observable state used by both AppDelegate (menu actions) and ContentView (navigation).
 class AppState: ObservableObject {
     nonisolated(unsafe) static let shared = AppState()
@@ -93,6 +92,7 @@ class AppState: ObservableObject {
             case .audio: "Audio"
             case .network: "Network"
             case .bluetooth: "Bluetooth"
+            case .usb: "USB"
             case .thermal: "Thermal"
             case .support: "Support"
             case .none: "Unknown"

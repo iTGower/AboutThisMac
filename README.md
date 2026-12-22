@@ -131,14 +131,15 @@ Inspect active Ethernet and Wi-Fi interfaces with human-readable controller chip
 
 ---
 
-## Bluetooth & Support
+## Bluetooth, USB & Support
 
-View local Bluetooth controller chipset, firmware, transport, MAC address, and paired device battery/RSSI levels — plus export full hardware diagnostic reports (`⌘⇧E`) and check for GitHub updates in the Support tab.
+View local Bluetooth controller chipset, firmware, MAC address, and paired device battery/RSSI levels, inspect USB host controllers, ACPI ports, and connected USB devices with one-click safe eject, plus export full hardware diagnostic reports (`⌘⇧E`) and check for GitHub updates in the Support tab.
 
 <table>
   <tr>
-    <td width="50%"><img src="screenshots/bluetooth.png" alt="Bluetooth Controller & Devices"></td>
-    <td width="50%"><img src="screenshots/support.png" alt="Support & System Report Export"></td>
+    <td width="33.3%"><img src="screenshots/bluetooth.png" alt="Bluetooth Controller & Devices"></td>
+    <td width="33.3%"><img src="screenshots/usb.png" alt="USB Host Controllers & Devices"></td>
+    <td width="33.3%"><img src="screenshots/support.png" alt="Support & System Report Export"></td>
   </tr>
 </table>
 

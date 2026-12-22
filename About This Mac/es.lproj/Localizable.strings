@@ -401,3 +401,22 @@ Anchor Apple & Opus";
 "support.update_failed" = "Error al buscar actualizaciones";
 "report.format_label" = "Formato del informe:";
 "report.redact_sensitive" = "Ocultar números de serie, MAC e IP";
+
+// MARK: - USB Section
+"segment.title.usb" = "USB";
+"segment.tooltip.usb" = "Controladores y dispositivos USB";
+"usb.title" = "USB";
+"usb.empty" = "No hay dispositivos USB externos conectados";
+"usb.eject" = "Expulsar";
+"usb.ejected" = "Dispositivo expulsado de forma segura";
+"usb.bus" = "Bus";
+"usb.port" = "Puerto USB";
+"usb.port.internal" = "Interno";
+"usb.port.external" = "Externo";
+"usb.speed" = "Velocidad";
+"usb.location" = "ID de ubicación";
+"usb.version" = "Versión de firmware";
+"usb.power" = "Alimentación";
+"usb.extra_power" = "Corriente extra";
+"usb.volume" = "Volumen";
+"usb.serial" = "Número de serie";

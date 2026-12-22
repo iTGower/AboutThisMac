@@ -33,6 +33,8 @@
 		A37293F130BEECA800F680C9 /* BluetoothView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37293F030BEECA500F680C9 /* BluetoothView.swift */; };
 		A37293F330BEECDF00F680C9 /* ViewControllerBluetooth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37293F230BEECDB00F680C9 /* ViewControllerBluetooth.swift */; };
 		A37293F530BEF0A200F680C9 /* IOBluetooth.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A37293F430BEF0A200F680C9 /* IOBluetooth.framework */; };
+		A37294F130BEEC7000F680C9 /* HCUSBViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37294F030BEEC6700F680C9 /* HCUSBViewModel.swift */; };
+		A37294F330BEECA800F680C9 /* USBView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37294F230BEECA500F680C9 /* USBView.swift */; };
 		A390889D3089304900D410C3 /* HCThermalReader.m in Sources */ = {isa = PBXBuildFile; fileRef = A390889C3089304300D410C3 /* HCThermalReader.m */; };
 		A39D9D11306435DB00D94BFB /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A39D9D10306435D300D94BFB /* ContentView.swift */; };
 		A3A0188330C88F5300E47E13 /* AudioDeviceManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3A0188230C88F4F00E47E13 /* AudioDeviceManager.swift */; };
@@ -146,6 +148,8 @@
 		A37293F030BEECA500F680C9 /* BluetoothView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothView.swift; sourceTree = "<group>"; };
 		A37293F230BEECDB00F680C9 /* ViewControllerBluetooth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewControllerBluetooth.swift; sourceTree = "<group>"; };
 		A37293F430BEF0A200F680C9 /* IOBluetooth.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOBluetooth.framework; path = System/Library/Frameworks/IOBluetooth.framework; sourceTree = SDKROOT; };
+		A37294F030BEEC6700F680C9 /* HCUSBViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCUSBViewModel.swift; sourceTree = "<group>"; };
+		A37294F230BEECA500F680C9 /* USBView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = USBView.swift; sourceTree = "<group>"; };
 		A3791285307E62F100E001C3 /* About_This_Mac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = About_This_Mac.entitlements; sourceTree = "<group>"; };
 		A390889C3089304300D410C3 /* HCThermalReader.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = HCThermalReader.m; sourceTree = "<group>"; };
 		A39D9D10306435D300D94BFB /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -273,6 +277,8 @@
 				A3EBEFBB308924CC00C7D68D /* HCThermalViewModel.swift */,
 				A37293EE30BEEC6700F680C9 /* HCBluetoothViewModel.swift */,
 				A37293F030BEECA500F680C9 /* BluetoothView.swift */,
+				A37294F030BEEC6700F680C9 /* HCUSBViewModel.swift */,
+				A37294F230BEECA500F680C9 /* USBView.swift */,
 				A39D9D10306435D300D94BFB /* ContentView.swift */,
 				C1LOADIND000000000000002 /* LoadingIndicatorController.swift */,
 				LANGSV000000000000002 /* LanguageSelectorView.swift */,
@@ -490,6 +496,8 @@
 				114545F62710E3AE0017655D /* Shell.swift in Sources */,
 				A36E8F0230C8636600119FDA /* HardwareCarouselView.swift in Sources */,
 				A37293F130BEECA800F680C9 /* BluetoothView.swift in Sources */,
+				A37294F130BEEC7000F680C9 /* HCUSBViewModel.swift in Sources */,
+				A37294F330BEECA800F680C9 /* USBView.swift in Sources */,
 				C1D8307D2AAE57E500ABD4A4 /* Tooltips.swift in Sources */,
 				DC68705C2A6474B600CAD908 /* HCDisplay.swift in Sources */,
 				C1EDE5612AC9E70C00878889 /* InitGlobalVariables.swift in Sources */,
@@ -623,7 +631,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 013;
+				CURRENT_PROJECT_VERSION = 014;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = NO;
@@ -646,7 +654,7 @@
 					"$(SDKROOT)/usr/lib/swift",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.6;
-				MARKETING_VERSION = 2.4.0;
+				MARKETING_VERSION = 2.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.opusit.About-This-Mac";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

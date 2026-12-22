@@ -164,6 +164,8 @@ struct ContentView: View {
                     NetworkView()
                 case .bluetooth:
                     BluetoothView()
+                case .usb:
+                    USBView()
                 case .thermal:
                     ThermalView()
                 case .support:

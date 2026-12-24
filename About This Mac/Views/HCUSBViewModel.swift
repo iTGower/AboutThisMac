@@ -1,3 +1,10 @@
+//
+//  HCUSBViewModel.swift
+//  About This Mac
+//
+//  Created by iTGemini on 22.12.2026.
+//
+
 import Combine
 import Foundation
 import IOKit

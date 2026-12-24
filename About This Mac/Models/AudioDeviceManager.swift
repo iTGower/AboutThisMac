@@ -1,5 +1,6 @@
 import Foundation
 import CoreAudio
+import AudioToolbox
 @preconcurrency import AVFoundation
 
 final class AtomicLevelContainer: @unchecked Sendable {
@@ -110,8 +111,17 @@ class AudioDeviceManager: ObservableObject {
     private var loopbackEngine: AVAudioEngine?
     private var meterEngine: AVAudioEngine?
     
+    private var observedOutputDeviceID: AudioObjectID = 0
+    private var observedInputDeviceID: AudioObjectID = 0
+    private var outputDeviceListenerBlock: AudioObjectPropertyListenerBlock?
+    private var inputDeviceListenerBlock: AudioObjectPropertyListenerBlock?
+    private var systemAudioListenerBlock: AudioObjectPropertyListenerBlock?
+
     @Published var selectedOutputDeviceID: AudioObjectID = 0 {
         didSet {
+            if observedOutputDeviceID != selectedOutputDeviceID {
+                installDevicePropertyListeners(for: selectedOutputDeviceID, isInput: false)
+            }
             guard !isUpdatingFromSystem else { return }
             if selectedOutputDeviceID != 0 && selectedOutputDeviceID != getActiveDeviceID(isInput: false) { setActiveDevice(selectedOutputDeviceID, isInput: false) }
             updateVolumeFromSystem(isInput: false); refreshExtendedAudioControls()
@@ -120,6 +130,9 @@ class AudioDeviceManager: ObservableObject {
     
     @Published var selectedInputDeviceID: AudioObjectID = 0 {
         didSet {
+            if observedInputDeviceID != selectedInputDeviceID {
+                installDevicePropertyListeners(for: selectedInputDeviceID, isInput: true)
+            }
             guard !isUpdatingFromSystem else { return }
             if selectedInputDeviceID != 0 && selectedInputDeviceID != getActiveDeviceID(isInput: true) { setActiveDevice(selectedInputDeviceID, isInput: true) }
             updateVolumeFromSystem(isInput: true); refreshExtendedAudioControls()
@@ -149,9 +162,93 @@ class AudioDeviceManager: ObservableObject {
         let defIn = getActiveDeviceID(isInput: true) ?? 0
         selectedInputDeviceID = defIn != 0 ? defIn : (inputDevices.first?.id ?? 0)
         isUpdatingFromSystem = false
+        installDevicePropertyListeners(for: selectedOutputDeviceID, isInput: false)
+        installDevicePropertyListeners(for: selectedInputDeviceID, isInput: true)
+        installSystemAudioListeners()
         updateVolumeFromSystem(isInput: false); updateVolumeFromSystem(isInput: true); refreshExtendedAudioControls()
         NotificationCenter.default.addObserver(forName: NSNotification.Name("com.apple.audio.SystemAudioSettingsDidChangeNotification"), object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.updateDevices(); self?.updateActiveDeviceFromSystem() }
+        }
+    }
+
+    private func installSystemAudioListeners() {
+        let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.updateDevices()
+                self.updateActiveDeviceFromSystem()
+            }
+        }
+        systemAudioListenerBlock = block
+        let selectors: [AudioObjectPropertySelector] = [
+            kAudioHardwarePropertyDefaultOutputDevice,
+            kAudioHardwarePropertyDefaultInputDevice,
+            kAudioHardwarePropertyDevices
+        ]
+        for sel in selectors {
+            var addr = AudioObjectPropertyAddress(
+                mSelector: sel,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &addr, DispatchQueue.main, block)
+        }
+    }
+
+    private func removeDevicePropertyListeners(for deviceID: AudioObjectID, isInput: Bool, block: AudioObjectPropertyListenerBlock?) {
+        guard deviceID != 0, let block else { return }
+        let scope = isInput ? kAudioDevicePropertyScopeInput : kAudioDevicePropertyScopeOutput
+        let selectors: [AudioObjectPropertySelector] = [
+            AudioObjectPropertySelector(kAudioHardwareServiceDeviceProperty_VirtualMainVolume),
+            kAudioDevicePropertyVolumeScalar,
+            kAudioDevicePropertyMute,
+            kAudioDevicePropertyDataSource
+        ]
+        let elements: [AudioObjectPropertyElement] = [kAudioObjectPropertyElementMain, 1, 2]
+        for sel in selectors {
+            for el in elements {
+                var addr = AudioObjectPropertyAddress(mSelector: sel, mScope: scope, mElement: el)
+                if AudioObjectHasProperty(deviceID, &addr) {
+                    AudioObjectRemovePropertyListenerBlock(deviceID, &addr, DispatchQueue.main, block)
+                }
+            }
+        }
+    }
+
+    private func installDevicePropertyListeners(for deviceID: AudioObjectID, isInput: Bool) {
+        if isInput {
+            removeDevicePropertyListeners(for: observedInputDeviceID, isInput: true, block: inputDeviceListenerBlock)
+            observedInputDeviceID = deviceID
+        } else {
+            removeDevicePropertyListeners(for: observedOutputDeviceID, isInput: false, block: outputDeviceListenerBlock)
+            observedOutputDeviceID = deviceID
+        }
+        guard deviceID != 0 else { return }
+
+        let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.updateVolumeFromSystem(isInput: isInput)
+                self.refreshExtendedAudioControls()
+            }
+        }
+        if isInput { inputDeviceListenerBlock = block } else { outputDeviceListenerBlock = block }
+
+        let scope = isInput ? kAudioDevicePropertyScopeInput : kAudioDevicePropertyScopeOutput
+        let selectors: [AudioObjectPropertySelector] = [
+            AudioObjectPropertySelector(kAudioHardwareServiceDeviceProperty_VirtualMainVolume),
+            kAudioDevicePropertyVolumeScalar,
+            kAudioDevicePropertyMute,
+            kAudioDevicePropertyDataSource
+        ]
+        let elements: [AudioObjectPropertyElement] = [kAudioObjectPropertyElementMain, 1, 2]
+        for sel in selectors {
+            for el in elements {
+                var addr = AudioObjectPropertyAddress(mSelector: sel, mScope: scope, mElement: el)
+                if AudioObjectHasProperty(deviceID, &addr) {
+                    AudioObjectAddPropertyListenerBlock(deviceID, &addr, DispatchQueue.main, block)
+                }
+            }
         }
     }
     
@@ -409,19 +506,56 @@ class AudioDeviceManager: ObservableObject {
     }
     
     private func getVolume(for id: AudioObjectID, isInput: Bool) -> Float {
-        var addr = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyVolumeScalar, mScope: isInput ? kAudioDevicePropertyScopeInput : kAudioDevicePropertyScopeOutput, mElement: kAudioObjectPropertyElementMain)
-        var vol: Float = 0.0; var size = UInt32(MemoryLayout<Float>.size)
-        if AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &vol) == noErr { return vol }
-        addr.mElement = 1
-        return AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &vol) == noErr ? vol : 0.0
-    }
-    
-    private func setVolume(_ value: Float, for id: AudioObjectID, isInput: Bool) {
-        var addr = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyVolumeScalar, mScope: isInput ? kAudioDevicePropertyScopeInput : kAudioDevicePropertyScopeOutput, mElement: kAudioObjectPropertyElementMain)
-        var vol = value; let size = UInt32(MemoryLayout<Float>.size); var writable: DarwinBoolean = false
-        if AudioObjectIsPropertySettable(id, &addr, &writable) == noErr && writable.boolValue { AudioObjectSetPropertyData(id, &addr, 0, nil, size, &vol) }
-        else { addr.mElement = 1; AudioObjectSetPropertyData(id, &addr, 0, nil, size, &vol); addr.mElement = 2; AudioObjectSetPropertyData(id, &addr, 0, nil, size, &vol) }
-    }
+        let scope = isInput ? kAudioDevicePropertyScopeInput : kAudioDevicePropertyScopeOutput
+        var vol: Float32 = 0.0
+        var size = UInt32(MemoryLayout<Float32>.size)
+
+        var virtualAddr = AudioObjectPropertyAddress(
+mSelector: AudioObjectPropertySelector(kAudioHardwareServiceDeviceProperty_VirtualMainVolume),
+mScope: scope,
+mElement: kAudioObjectPropertyElementMain
+)
+if AudioObjectHasProperty(id, &virtualAddr),
+AudioObjectGetPropertyData(id, &virtualAddr, 0, nil, &size, &vol) == noErr {
+return min(max(vol, 0.0), 1.0)
+}
+for element: AudioObjectPropertyElement in [kAudioObjectPropertyElementMain, 1, 2] {
+var addr = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyVolumeScalar, mScope: scope, mElement: element)
+if AudioObjectHasProperty(id, &addr),
+AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &vol) == noErr {
+return min(max(vol, 0.0), 1.0)
+}
+}
+return 0.0
+}
+private func setVolume(_ value: Float, for id: AudioObjectID, isInput: Bool) {
+let scope = isInput ? kAudioDevicePropertyScopeInput : kAudioDevicePropertyScopeOutput
+var vol = Float32(min(max(value, 0.0), 1.0))
+let size = UInt32(MemoryLayout<Float32>.size)
+var virtualAddr = AudioObjectPropertyAddress(
+mSelector: AudioObjectPropertySelector(kAudioHardwareServiceDeviceProperty_VirtualMainVolume),
+mScope: scope,
+mElement: kAudioObjectPropertyElementMain
+)
+var writable: DarwinBoolean = false
+if AudioObjectHasProperty(id, &virtualAddr),
+AudioObjectIsPropertySettable(id, &virtualAddr, &writable) == noErr,
+writable.boolValue {
+AudioObjectSetPropertyData(id, &virtualAddr, 0, nil, size, &vol)
+return
+}
+var mainAddr = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyVolumeScalar, mScope: scope, mElement: kAudioObjectPropertyElementMain)
+if AudioObjectIsPropertySettable(id, &mainAddr, &writable) == noErr && writable.boolValue {
+AudioObjectSetPropertyData(id, &mainAddr, 0, nil, size, &vol)
+} else {
+for ch: AudioObjectPropertyElement in [1, 2] {
+var chAddr = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyVolumeScalar, mScope: scope, mElement: ch)
+if AudioObjectIsPropertySettable(id, &chAddr, &writable) == noErr && writable.boolValue {
+AudioObjectSetPropertyData(id, &chAddr, 0, nil, size, &vol)
+}
+}
+}
+}
     
     private func getDeviceName(_ id: AudioObjectID) -> String {
         var addr = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyDeviceNameCFString, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)

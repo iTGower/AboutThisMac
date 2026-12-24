@@ -1,3 +1,10 @@
+//
+//  USBView.swift
+//  About This Mac
+//
+//  Created by iTGemini on 22.12.2026.
+//
+
 import SwiftUI
 
 struct USBView: View {

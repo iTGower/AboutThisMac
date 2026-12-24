@@ -16,6 +16,7 @@ struct AudioView: View {
     @State private var selectedTab: Int = 0
     @State private var customModelText: String = ""
     @State private var isDeviceMenuPresented: Bool = false
+    @State private var isSpecsPopoverPresented: Bool = false
     
     @State private var audioInfo: AudioInfo = HCAudio.shared.getAudioInfo()
     @State private var coreAudioRefreshTrigger: UUID = UUID()
@@ -322,8 +323,9 @@ extension AudioView {
                     }
                 }
             }
-            .padding(8)
-            .frame(width: 295)
+            .padding(10)
+            .frame(minWidth: 295, idealWidth: 330, maxWidth: 440, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -334,14 +336,74 @@ extension AudioView {
         let currentSelectedID = selectedTab == 0 ? deviceManager.selectedOutputDeviceID : deviceManager.selectedInputDeviceID
         let activeDevice = currentDevices.first(where: { $0.id == currentSelectedID })
         let rawDeviceName = activeDevice?.name ?? String(localized: "audio.no_devices")
-        
+        let displayTitle = localizeDeviceName(
+            (!audioInfo.codecName.isEmpty && selectedTab == 0) ? audioInfo.codecName : rawDeviceName
+        )
+        let transportText = (!audioInfo.driver.isEmpty && selectedTab == 0)
+            ? audioInfo.driver
+            : parseTransportType(for: rawDeviceName)
+        let vendorText = (!audioInfo.vendorName.isEmpty && selectedTab == 0)
+            ? audioInfo.vendorName
+            : parseManufacturer(for: rawDeviceName)
+        let subtitle = [transportText, vendorText]
+            .filter { !$0.isEmpty && $0 != "—" }
+            .joined(separator: " · ")
+
+        return Button {
+            isSpecsPopoverPresented.toggle()
+        } label: {
+            HStack(spacing: 10) {
+                // Монохромная иконка устройства
+                Image(systemName: fetchAudioSystemIcon())
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(.primary)
+                    .frame(width: 28, height: 28)
+                    .background(Color.primary.opacity(0.10))
+                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(displayTitle)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(.primary)
+                        .lineLimit(1)
+                    if !subtitle.isEmpty {
+                        Text(subtitle)
+                            .font(.system(size: 10.5))
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+
+                Spacer(minLength: 6)
+
+                Image(systemName: isSpecsPopoverPresented ? "chevron.up" : "chevron.down")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(.secondary)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color(NSColor.windowBackgroundColor).opacity(menuOpacity == 0.2 ? 0.1 : max(menuOpacity, 0.38)))
+            .cornerRadius(12)
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $isSpecsPopoverPresented, arrowEdge: .bottom) {
+            specsPopoverContent(activeDevice: activeDevice, rawDeviceName: rawDeviceName)
+        }
+    }
+
+    @ViewBuilder
+    private func specsPopoverContent(activeDevice: AudioDevice?, rawDeviceName: String) -> some View {
         let hasHCAudioData = selectedTab == 0 && (
             !audioInfo.vendorName.isEmpty ||
             !audioInfo.codecName.isEmpty ||
             !audioInfo.layoutId.isEmpty ||
             !audioInfo.deviceName.isEmpty
         )
-        
         let driverUpper = audioInfo.driver.uppercased()
         let isBluetooth = driverUpper.contains("BLUETOOTH") || driverUpper.contains("ВLUETOOTH")
         let isBuiltInMac = driverUpper == "BUILT-IN" || driverUpper == "VIRTUAL" || driverUpper == "AIRPLAY"
@@ -350,8 +412,8 @@ extension AudioView {
             driverUpper == "DISPLAYPORT" ||
             isBluetooth ||
             isBuiltInMac
-        
-        return VStack(spacing: 4) {
+
+        VStack(spacing: 5) {
             if activeDevice == nil {
                 AudioSpecRow(label: String(localized: "audio.class"), value: "—")
                 AudioSpecRow(label: String(localized: "audio.device_name"), value: rawDeviceName)
@@ -404,14 +466,11 @@ extension AudioView {
                 AudioSpecRow(label: String(localized: "audio.manufacturer"), value: parseManufacturer(for: rawDeviceName))
             }
         }
-        .frame(width: 340)
-        .padding(.horizontal, 4)
-        .padding(.top, 2)
-        .padding(.bottom, 6)
-        .background(Color(NSColor.windowBackgroundColor).opacity(menuOpacity == 0 ? 0 : menuOpacity))
-        .cornerRadius(15)
+        .padding(10)
+        .frame(minWidth: 280, idealWidth: 320, maxWidth: 400)
+        .fixedSize(horizontal: false, vertical: true)
     }
-    
+
     @ViewBuilder
     private func AudioSpecRow(label: String, value: String, tooltip: String = "") -> some View {
         let clickToCopyText = NSLocalizedString("click_to_copy", value: "Click to copy", comment: "Click to copy hint")
@@ -426,9 +485,9 @@ extension AudioView {
             Text(LocalizedStringKey(value))
                 .fontWeight(.medium)
                 .foregroundColor(.primary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-                .truncationMode(.tail)
+                .multilineTextAlignment(.trailing)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .font(.system(size: 12))
         .padding(.horizontal, 10)

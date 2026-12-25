@@ -65,6 +65,79 @@ struct NetworkInterfaceItem: Identifiable {
     }
 }
 
+
+func resolveHackintoshNetworkControllerName(from ids: String?) -> String? {
+    guard let ids, !ids.isEmpty else { return nil }
+    let parts = formatCleanHexIDs(ids).split(separator: ":").map(String.init)
+    guard parts.count == 2,
+          let vid = UInt16(parts[0], radix: 16),
+          let did = UInt16(parts[1], radix: 16) else { return nil }
+
+    switch (vid, did) {
+    // Realtek Ethernet & USB Ethernet
+    case (0x10EC, 0x8168): return "Realtek RTL8111/8168 Gigabit Ethernet"
+    case (0x10EC, 0x8169): return "Realtek RTL8169 Gigabit Ethernet"
+    case (0x10EC, 0x8136): return "Realtek RTL810xE Fast Ethernet"
+    case (0x10EC, 0x8125): return "Realtek RTL8125 2.5GbE Controller"
+    case (0x10EC, 0x8126): return "Realtek RTL8126 5GbE Controller"
+    case (0x10EC, 0x8152): return "Realtek RTL8152 USB 2.0 Fast Ethernet"
+    case (0x10EC, 0x8153): return "Realtek RTL8153 USB 3.0 Gigabit Ethernet"
+    case (0x10EC, 0x8156): return "Realtek RTL8156 USB 2.5GbE Ethernet"
+    case (0x10EC, 0xC821), (0x10EC, 0xB822), (0x10EC, 0x8852): return "Realtek Wireless LAN Controller"
+
+    // Intel Ethernet (I211 / I219 / I225 / I226) & Wi-Fi (itlwm / AirportItlwm)
+    case (0x8086, 0x1539): return "Intel I211 Gigabit Network Connection"
+    case (0x8086, 0x15B7), (0x8086, 0x15B8), (0x8086, 0x15BC), (0x8086, 0x15BD),
+         (0x8086, 0x15D7), (0x8086, 0x15D8), (0x8086, 0x15E3), (0x8086, 0x0D4C),
+         (0x8086, 0x0D4D), (0x8086, 0x15F9), (0x8086, 0x15FA):
+        return "Intel Ethernet Connection I219-V"
+    case (0x8086, 0x15F2), (0x8086, 0x15F3), (0x8086, 0x5502):
+        return "Intel Ethernet Controller I225-V (2.5GbE)"
+    case (0x8086, 0x125B), (0x8086, 0x125C), (0x8086, 0x125D):
+        return "Intel Ethernet Controller I226-V (2.5GbE)"
+    case (0x8086, 0x24FD): return "Intel Dual Band Wireless-AC 8265"
+    case (0x8086, 0x2526): return "Intel Wireless-AC 9260"
+    case (0x8086, 0x9DF0), (0x8086, 0xA370): return "Intel Wireless-AC 9560"
+    case (0x8086, 0x2723): return "Intel Wi-Fi 6 AX200"
+    case (0x8086, 0xA0F0), (0x8086, 0x06F0), (0x8086, 0x43F0), (0x8086, 0x34F0):
+        return "Intel Wi-Fi 6 AX201"
+    case (0x8086, 0x2725): return "Intel Wi-Fi 6E AX210"
+    case (0x8086, 0x51F0), (0x8086, 0x51F1), (0x8086, 0x54F0), (0x8086, 0x7AF0):
+        return "Intel Wi-Fi 6E AX211"
+
+    // Broadcom Native AirPort / Ethernet
+    case (0x14E4, 0x43A0): return "Broadcom BCM4360 802.11ac Wireless"
+    case (0x14E4, 0x43BA): return "Broadcom BCM43602 802.11ac Wireless"
+    case (0x14E4, 0x43B1), (0x14E4, 0x4353): return "Broadcom BCM4352 802.11ac Wireless"
+    case (0x14E4, 0x4464): return "Broadcom BCM4364 802.11ac Wireless"
+    case (0x14E4, 0x4488): return "Broadcom BCM4387 Wi-Fi 6"
+    case (0x14E4, 0x1682), (0x14E4, 0x1686): return "Broadcom NetXtreme Gigabit Ethernet"
+
+    // Aquantia / Marvell 10GbE
+    case (0x1D6A, 0x07B1), (0x1D6A, 0x00B1), (0x1D6A, 0xD107): return "Marvell AQtion AQC107 10GbE"
+    case (0x1D6A, 0x87B1): return "Marvell AQtion AQC108 5GbE"
+    case (0x1D6A, 0x94C0): return "Marvell AQtion AQC113 10GbE"
+
+    // Qualcomm Atheros / Killer & ASIX & MediaTek
+    case (0x168C, 0x003E): return "Qualcomm Atheros QCA6174 802.11ac"
+    case (0x168C, 0x0042): return "Qualcomm Atheros QCA9377"
+    case (0x1969, 0x10A1), (0x1969, 0xE0B1): return "Qualcomm Atheros Killer Gigabit Ethernet"
+    case (0x0B95, 0x1790): return "ASIX AX88179 USB 3.0 Gigabit Ethernet"
+    case (0x0B95, 0x772B): return "ASIX AX88772B USB 2.0 Fast Ethernet"
+    case (0x14C3, 0x7961), (0x14C3, 0x0608): return "MediaTek MT7921 Wi-Fi 6"
+    case (0x14C3, 0x7922): return "MediaTek MT7922 Wi-Fi 6E"
+    default:
+        switch vid {
+        case 0x10EC: return "Realtek Network Controller (\(parts[1]))"
+        case 0x8086: return "Intel Network Controller (\(parts[1]))"
+        case 0x14E4: return "Broadcom Network Controller (\(parts[1]))"
+        case 0x1D6A: return "Marvell / Aquantia Network Controller (\(parts[1]))"
+        case 0x0B95: return "ASIX USB Ethernet (\(parts[1]))"
+        default: return nil
+        }
+    }
+}
+
 @MainActor
 class NetworkViewModel: ObservableObject {
     @Published var interfaces: [NetworkInterfaceItem] = []
@@ -188,12 +261,18 @@ class NetworkViewModel: ObservableObject {
                     let vendor = ctrl["spethernet_vendor-id"] as? String ?? ""
                     let device = ctrl["spethernet_device-id"] as? String ?? ""
                     if !vendor.isEmpty && !device.isEmpty {
-                        item.controllerIDs = "\(vendor):\(device)"
+                        item.controllerIDs = formatCleanHexIDs("\(vendor):\(device)")
                     }
                     let rawDriver = ctrl["spethernet_driver"] as? String ?? ""
                     if !rawDriver.isEmpty {
                         item.driver = rawDriver.components(separatedBy: "-").last?.components(separatedBy: ".").last ?? rawDriver
                     }
+                }
+            }
+            if let resolvedCtrl = resolveHackintoshNetworkControllerName(from: item.controllerIDs) {
+                let currentCtrl = (item.controller ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                if currentCtrl.isEmpty || currentCtrl == "Ethernet" || currentCtrl == "Ethernet Controller" || currentCtrl == "IOPCIDevice" || currentCtrl == "IOUSBHostDevice" {
+                    item.controller = resolvedCtrl
                 }
             }
             
@@ -398,7 +477,7 @@ class NetworkViewModel: ObservableObject {
             func hexID(_ key: String) -> String? {
                 guard let data = IORegistryEntryCreateCFProperty(pci, key as CFString, kCFAllocatorDefault, 0)?
                     .takeRetainedValue() as? Data, data.count >= 2 else { return nil }
-                return String(format: "0x%04x", UInt16(data[0]) | UInt16(data[1]) << 8)
+                return String(format: "%04X", UInt16(data[0]) | UInt16(data[1]) << 8)
             }
             if let vendor = hexID("vendor-id"), let device = hexID("device-id") {
                 ids = "\(vendor):\(device)"

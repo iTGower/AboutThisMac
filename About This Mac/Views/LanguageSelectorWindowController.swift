@@ -100,7 +100,7 @@ class LanguageSelectorWindowController: NSWindowController, NSWindowDelegate {
             
             // Margins for placement within the parent window
             let paddingX: CGFloat = -105 // Left/right between windows
-            let paddingY: CGFloat = 66   // Area above/below the windows
+            let paddingY: CGFloat = 77   // Area above/below the windows
             let targetX = mainFrame.maxX + paddingX
             let targetY = mainFrame.maxY - frameRect.height - paddingY
             

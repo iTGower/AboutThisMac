@@ -226,20 +226,92 @@ final class HCAudio: @unchecked Sendable {
         return devices
     }
     
+    private func lookupUSBAudioDeviceMetadata(matchingName: String) -> (vendor: String, ids: String) {
+        let lowerTarget = matchingName.lowercased()
+        let out = runCommand("ioreg -r -c IOUSBHostDevice -l -w 0 2>/dev/null")
+        guard !out.isEmpty else { return ("", "") }
+
+        var curName = ""
+        var curVendor = ""
+        var curVid: UInt16 = 0
+        var curPid: UInt16 = 0
+
+        func resolveVendor(_ vid: UInt16, rawVendor: String) -> String {
+            if !rawVendor.isEmpty { return rawVendor }
+            switch vid {
+            case 0x041E: return "Creative Technology Ltd"
+            case 0x31B2: return "KTMicro"
+            case 0x0D8C: return "C-Media Electronics"
+            case 0x1235: return "Focusrite Audio Engineering"
+            case 0x1397: return "Behringer"
+            case 0x0499: return "Yamaha / Steinberg"
+            case 0x2972: return "FiiO Electronics"
+            case 0x2708: return "Audient"
+            case 0x07FD: return "MOTU"
+            case 0x2A39: return "RME Audio"
+            case 0x0BDA: return "Realtek Semiconductor"
+            case 0x05AC: return "Apple Inc."
+            case 0x046D: return "Logitech"
+            case 0x0951, 0x03F0: return "HyperX / HP"
+            case 0x1532: return "Razer"
+            case 0x1038: return "SteelSeries"
+            case 0x1395: return "Sennheiser"
+            case 0x0B05: return "ASUS"
+            default: return ""
+            }
+        }
+
+        func checkCandidate() -> (vendor: String, ids: String)? {
+            guard curVid > 0, curPid > 0 else { return nil }
+            let ids = String(format: "%04X:%04X", curVid, curPid)
+            let vName = resolveVendor(curVid, rawVendor: curVendor)
+            if !curName.isEmpty && (lowerTarget.contains(curName.lowercased()) || curName.lowercased().contains(lowerTarget)) {
+                return (vName, ids)
+            }
+            if lowerTarget.contains("sound blaster") && curVid == 0x041E { return (vName, ids) }
+            if lowerTarget.contains("ktmicro") && curVid == 0x31B2 { return (vName, ids) }
+            if lowerTarget.contains("focusrite") && curVid == 0x1235 { return (vName, ids) }
+            if lowerTarget.contains("realtek") && curVid == 0x0BDA { return (vName, ids) }
+            return nil
+        }
+
+        for line in out.components(separatedBy: .newlines) {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("+-o ") {
+                if let hit = checkCandidate() { return hit }
+                curName = ""; curVendor = ""; curVid = 0; curPid = 0
+            } else if t.contains("\"USB Product Name\" =") || t.contains("\"kUSBProductString\" =") {
+                curName = t.components(separatedBy: "=").last?.trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: "\""))) ?? ""
+            } else if t.contains("\"USB Vendor Name\" =") || t.contains("\"kUSBVendorString\" =") {
+                curVendor = t.components(separatedBy: "=").last?.trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: "\""))) ?? ""
+            } else if t.contains("\"idVendor\" =") {
+                let raw = t.components(separatedBy: "=").last?.trimmingCharacters(in: .whitespaces) ?? ""
+                curVid = UInt16(raw) ?? 0
+            } else if t.contains("\"idProduct\" =") {
+                let raw = t.components(separatedBy: "=").last?.trimmingCharacters(in: .whitespaces) ?? ""
+                curPid = UInt16(raw) ?? 0
+            }
+        }
+        if let hit = checkCandidate() { return hit }
+        return ("", "")
+    }
+
     private func computeUSBAudioInfo() -> AudioInfo? {
         for (name, props) in parseSystemProfilerDevices() {
             let isDefault = (props["Default Output Device"] ?? "").lowercased() == "yes"
             let transport = (props["Transport"] ?? "").trimmingCharacters(in: .whitespaces)
             guard isDefault, transport.lowercased() == "usb" else { continue }
             
-            let manufacturer = (props["Manufacturer"] ?? "").trimmingCharacters(in: .whitespaces)
+            let spManufacturer = (props["Manufacturer"] ?? "").trimmingCharacters(in: .whitespaces)
             let outputSource = (props["Output Source"] ?? "").trimmingCharacters(in: .whitespaces)
             let outputName = outputSource.isEmpty ? name : outputSource
+            let usbMeta = lookupUSBAudioDeviceMetadata(matchingName: name)
+            let manufacturer = spManufacturer.isEmpty ? usbMeta.vendor : spManufacturer
             
             if name.localizedCaseInsensitiveContains("eqmac") || outputName.localizedCaseInsensitiveContains("eqmac") || manufacturer.localizedCaseInsensitiveContains("bitgapp") {
                 return computeEqMacAudioInfo(deviceName: outputName, manufacturer: manufacturer)
             }
-            return AudioInfo(codecName: name, vendorName: manufacturer, deviceName: "", layoutId: "", driver: "USB", codecHex: "", vendorHex: "", deviceHex: "")
+            return AudioInfo(codecName: name, vendorName: manufacturer, deviceName: usbMeta.ids, layoutId: "", driver: "USB", codecHex: "", vendorHex: "", deviceHex: usbMeta.ids)
         }
         return nil
     }
@@ -457,40 +529,57 @@ final class HCAudio: @unchecked Sendable {
     private func lookupCodecName(vendorId: UInt32) -> (name: String, hex: String) {
         let vendor = (vendorId >> 16) & 0xFFFF
         let model = vendorId & 0xFFFF
-        let hex = String(format: "0x%04X:0x%04X", vendor, model)
+        let hex = String(format: "%04X:%04X", vendor, model)
         switch vendor {
-        case 0x10EC: return model == 0x1220 ? ("Realtek ALC 1220", hex) : ("Realtek ALC\(String(format: "%X", model))", hex)
-        case 0x8086: return ("Intel \(String(format: "0x%04X", model))", hex)
-        case 0x10DE: return ("NVIDIA \(String(format: "0x%04X", model))", hex)
-        case 0x1002: return ("AMD \(String(format: "0x%04X", model))", hex)
-        case 0x1106: return ("VIA \(String(format: "0x%04X", model))", hex)
-        case 0x14F1: return ("Conexant \(String(format: "0x%04X", model))", hex)
-        case 0x1013: return model == 0x4206 ? ("Cirrus Logic CS4206", hex) : ("Cirrus Logic \(String(format: "%X", model))", hex)
-        case 0x111D: return ("IDT \(String(format: "0x%04X", model))", hex)
-        case 0x11D4: return ("Analog Devices \(String(format: "0x%04X", model))", hex)
-        default: return (String(format: "0x%04X:0x%04X", vendor, model), "")
-        }
-    }
-    
-    private func lookupAudioVendorName(vendorCode: UInt32) -> (name: String, hex: String) {
-        let hex = String(format: "0x%04X", vendorCode)
-        switch vendorCode {
-        case 0x10EC: return ("Realtek Semiconductor Co., Ltd.", hex)
-        case 0x8086: return ("Intel Corporation", hex)
-        case 0x10DE: return ("NVIDIA Corporation", hex)
-        case 0x1002: return ("Advanced Micro Devices, Inc.", hex)
-        case 0x1106: return ("VIA Technologies, Inc.", hex)
-        case 0x14F1: return ("Conexant Systems, LLC", hex)
-        case 0x1013: return ("Cirrus Logic, Inc.", hex)
-        case 0x111D: return ("IDT", hex)
-        case 0x11D4: return ("Analog Devices, Inc.", hex)
-        default: return (String(format: "0x%04X", vendorCode), "")
-        }
-    }
+        case 0x10EC:
+            switch model {
+            case 0x1220: return ("Realtek ALC1220", hex)
+            case 0x1168: return ("Realtek ALC1220-VB", hex)
+            case 0x1200: return ("Realtek ALC1200", hex)
+            case 0x0B00: return ("Realtek ALC1150", hex)
+            case 0x0897: return ("Realtek ALC897", hex)
+            case 0x0892: return ("Realtek ALC892", hex)
+            case 0x0887: return ("Realtek ALC887", hex)
+            case 0x0888: return ("Realtek ALC888", hex)
+            case 0x0298: return ("Realtek ALC298", hex)
+            case 0x0295: return ("Realtek ALC295", hex)
+            case 0x0285: return ("Realtek ALC285", hex)
+            case 0x0269: return ("Realtek ALC269", hex)
+            case 0x0257: return ("Realtek ALC257", hex)
+            case 0x0256: return ("Realtek ALC256", hex)
+            case 0x0255: return ("Realtek ALC255", hex)
+            default: return ("Realtek ALC\(String(format: "%X", model))", hex)
+            }
+case 0x8086: return ("Intel Display Audio (\(String(format: "%04X", model)))", hex)
+case 0x10DE: return ("NVIDIA HDMI/DP Audio (\(String(format: "%04X", model)))", hex)
+case 0x1002: return ("AMD HDMI/DP Audio (\(String(format: "%04X", model)))", hex)
+case 0x1106: return ("VIA VT\(String(format: "%X", model))", hex)
+case 0x14F1: return ("Conexant CX\(String(format: "%X", model))", hex)
+case 0x1013: return ("Cirrus Logic CS\(String(format: "%X", model))", hex)
+case 0x111D: return ("IDT 92HD\(String(format: "%X", model))", hex)
+case 0x11D4: return ("Analog Devices AD\(String(format: "%X", model))", hex)
+default: return (hex, "")
+}
+}
+private func lookupAudioVendorName(vendorCode: UInt32) -> (name: String, hex: String) {
+let hex = String(format: "%04X", vendorCode)
+switch vendorCode {
+case 0x10EC: return ("Realtek Semiconductor Co., Ltd.", hex)
+case 0x8086: return ("Intel Corporation", hex)
+case 0x10DE: return ("NVIDIA Corporation", hex)
+case 0x1002: return ("Advanced Micro Devices, Inc.", hex)
+case 0x1106: return ("VIA Technologies, Inc.", hex)
+case 0x14F1: return ("Conexant Systems, LLC", hex)
+case 0x1013: return ("Cirrus Logic, Inc.", hex)
+case 0x111D: return ("IDT", hex)
+case 0x11D4: return ("Analog Devices, Inc.", hex)
+default: return (hex, "")
+}
+}
     
     private func lookupPciDeviceName(vendorId: UInt32, deviceId: UInt32) -> (name: String, hex: String) {
         guard vendorId > 0 || deviceId > 0 else { return ("", "") }
-        let hex = String(format: "0x%04X:0x%04X", vendorId, deviceId)
+        let hex = String(format: "%04X:%04X", vendorId, deviceId)
         let deviceDesc: String? = switch (vendorId, deviceId) {
         case (0x8086, 0x27D8): "NM10/ICH7 HD Audio"
         case (0x8086, 0x284B): "82801H (ICH8) HD Audio"
@@ -535,17 +624,20 @@ final class HCAudio: @unchecked Sendable {
         case (0x1002, 0x15DE): "Raven/Raven2 HD Audio"
         case (0x1002, 0x1637): "Renoir Radeon HD Audio"
         case (0x1002, 0x1638): "Cezanne Radeon HD Audio"
+        case (0x1022, 0x1487), (0x1022, 0x15E3): "AMD Starship/Matisse HD Audio"
+        case (0x1022, 0x1640): "AMD Rembrandt/Raphael HD Audio"
+        case (0x8086, 0x7F50): "Intel 800 Series HD Audio"
         case (0x1002, _): "HD Audio Controller"
         default: nil
         }
         let vendorName = switch vendorId {
         case 0x8086: "Intel"
         case 0x10DE: "NVIDIA"
-        case 0x1002: "AMD"
-        default: String(format: "0x%04X", vendorId)
+        case 0x1002, 0x1022: "AMD"
+        default: String(format: "%04X", vendorId)
         }
         if let desc = deviceDesc { return ("\(vendorName) \(desc)", hex) }
-        return ("\(vendorName) \(String(format: "0x%04X", deviceId))", hex)
+        return ("\(vendorName) \(String(format: "%04X", deviceId))", hex)
     }
 }
 

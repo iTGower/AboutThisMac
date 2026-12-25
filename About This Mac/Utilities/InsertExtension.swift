@@ -49,3 +49,20 @@ extension Data {
         "0x" + map { String(format: "%02X", $0) }.joined()
     }
 }
+
+func formatCleanHexIDs(_ raw: String) -> String {
+    let cleaned = raw
+        .replacingOccurrences(of: #"\s*\([^)]*\)"#, with: "", options: .regularExpression)
+        .replacingOccurrences(of: "0x", with: "", options: .caseInsensitive)
+        .replacingOccurrences(of: " ", with: "")
+        .replacingOccurrences(of: "/", with: ":")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    let parts = cleaned.split(separator: ":").map { part -> String in
+        let s = String(part)
+        if let val = UInt32(s, radix: 16) {
+            return String(format: "%04X", val)
+        }
+        return s.uppercased()
+    }
+    return parts.joined(separator: ":")
+}

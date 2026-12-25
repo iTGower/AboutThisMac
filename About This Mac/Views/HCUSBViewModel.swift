@@ -52,7 +52,13 @@ struct USBDeviceItem: Identifiable, Sendable {
         if lower.contains("earphone") || lower.contains("headphone") || lower.contains("headset") || lower.contains("earbud") { return "headphones" }
         if lower.contains("speaker") || lower.contains("audio system") || lower.contains("soundbar") { return "hifispeaker" }
         if lower.contains("audio") || lower.contains("dac") || lower.contains("microphone") || lower.contains("mic ") || lower.contains("sound") || lower.contains("ktmicro") { return "speaker.wave.2" }
-        if lower.contains("camera") || lower.contains("webcam") || lower.contains("video") || lower.contains("0x046d:0x08") { return "web.camera" }
+        let vpLower = vendorProductDisplay.lowercased()
+        if lower.contains("bluetooth") || vpLower.hasPrefix("0a5c:") || vpLower.hasPrefix("8087:") || vpLower.hasPrefix("05ac:82") {
+            return "dot.radiowaves.left.and.right"
+        }
+        if lower.contains("camera") || lower.contains("webcam") || lower.contains("video") || vpLower.hasPrefix("046d:08") {
+            return "web.camera"
+        }
         if lower.contains("keyboard") { return "keyboard" }
         if lower.contains("mouse") || lower.contains("trackpad") || lower.contains("a4tech") { return "computermouse" }
         if isHub || lower.contains("hub") || lower.contains("dock") { return "point.3.connected.trianglepath.dotted" }
@@ -60,7 +66,9 @@ struct USBDeviceItem: Identifiable, Sendable {
     }
 
     var vendorProductDisplay: String {
-        "\(vendorID.isEmpty ? "—" : vendorID) : \(productID.isEmpty ? "—" : productID)"
+        let v = vendorID.isEmpty ? "—" : formatCleanHexIDs(vendorID)
+        let p = productID.isEmpty ? "—" : formatCleanHexIDs(productID)
+        return "\(v):\(p)"
     }
 }
 
@@ -200,7 +208,7 @@ final class USBViewModel: ObservableObject {
                 guard IORegistryEntryCreateCFProperties(svc, &propsRef, kCFAllocatorDefault, 0) == KERN_SUCCESS,
                       let props = propsRef?.takeRetainedValue() as? [String: Any] else { continue }
                 let busNum = (props["USBBusNumber"] as? NSNumber)?.intValue ?? (props["locationID"] as? NSNumber).map { Int($0.uint32Value >> 24) }
-                let busStr = busNum.map { String(format: "0x%02x", $0) } ?? ""
+                let busStr = busNum.map { String(format: "%02X", $0) } ?? ""
                 let key = "\(entryName)_\(busStr)"
                 if seenCtrl.contains(key) { continue }
                 seenCtrl.insert(key)
@@ -208,13 +216,13 @@ final class USBViewModel: ObservableObject {
                 if IORegistryEntryGetParentEntry(svc, kIOServicePlane, &parent) == KERN_SUCCESS, parent != 0 {
                     defer { IOObjectRelease(parent) }
                     if let v = IORegistryEntryCreateCFProperty(parent, "vendor-id" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Data, v.count >= 2 {
-                        pciVen = String(format: "0x%04x", UInt16(v[0]) | (UInt16(v[1]) << 8))
+                        pciVen = String(format: "%04X", UInt16(v[0]) | (UInt16(v[1]) << 8))
                     }
                     if let d = IORegistryEntryCreateCFProperty(parent, "device-id" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Data, d.count >= 2 {
-                        pciDev = String(format: "0x%04x", UInt16(d[0]) | (UInt16(d[1]) << 8))
+                        pciDev = String(format: "%04X", UInt16(d[0]) | (UInt16(d[1]) << 8))
                     }
                     if let r = IORegistryEntryCreateCFProperty(parent, "revision-id" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Data, let rev = r.first, !pciDev.isEmpty {
-                        pciDev += String(format: " (rev 0x%02x)", rev)
+                        pciDev += String(format: " (rev %02X)", rev)
                     }
                 }
                 ctrls.append(USBControllerItem(id: key, name: entryName, driver: props["IOClass"] as? String ?? entryName, pciDeviceID: pciDev, pciVendorID: pciVen, busNumber: busStr))
@@ -255,15 +263,15 @@ final class USBViewModel: ObservableObject {
                 let idP = (props["idProduct"] as? NSNumber)?.uint16Value ?? 0
                 let loc = (props["locationID"] as? NSNumber)?.uint32Value ?? 0
                 let bcd = (props["bcdDevice"] as? NSNumber)?.uint16Value ?? 0
-                let vHex = idV > 0 ? String(format: "0x%04x", idV) : ""
-                let pHex = idP > 0 ? String(format: "0x%04x", idP) : ""
-                let lHex = loc > 0 ? String(format: "0x%08x", loc) : ""
+                let vHex = idV > 0 ? String(format: "%04X", idV) : ""
+                let pHex = idP > 0 ? String(format: "%04X", idP) : ""
+                let lHex = loc > 0 ? String(format: "%08X", loc) : ""
                 let key = "\(lHex)_\(vHex)_\(pHex)_\(prod)"
                 if seenDev.contains(key) { continue }
                 seenDev.insert(key)
 
                 let busNum = loc > 0 ? Int(loc >> 24) : 0
-                let busLabel = ctrls.first(where: { $0.busNumber == String(format: "0x%02x", busNum) })?.name ?? (busNum > 0 ? "USB Bus \(busNum)" : "USB Bus")
+                let busLabel = ctrls.first(where: { $0.busNumber == String(format: "%02X", busNum) })?.name ?? (busNum > 0 ? "USB Bus \(busNum)" : "USB Bus")
                 let bcdStr = bcd > 0 ? String(format: "%x.%02x", (bcd >> 8) & 0xFF, bcd & 0xFF) : ""
                 let req = (props["kUSBCurrentRating"] as? NSNumber)?.intValue ?? 0
                 let avail = (props["Bus Power Available"] as? NSNumber)?.intValue ?? 0
@@ -272,11 +280,52 @@ final class USBViewModel: ObservableObject {
                 let lower = (prod + " " + vend).lowercased()
                 let isDisk = !isHub && (lower.contains("storage") || lower.contains("ssd") || lower.contains("flash") || lower.contains("disk") || lower.contains("reader") || lower.contains("nvme") || lower.contains("jmicron") || lower.contains("realtek rtl92") || lower.contains("asmedia"))
                 let matchedVol = isDisk ? vols.first : nil
+                let resolvedVendor: String = {
+                    if !vend.isEmpty { return vend }
+                    switch idV {
+                    case 0x046D: return "Logitech"
+                    case 0x05AC: return "Apple Inc."
+                    case 0x0A5C: return "Broadcom Corp."
+                    case 0x8087: return "Intel Corp."
+                    case 0x045E: return "Microsoft"
+                    case 0x1532: return "Razer"
+                    case 0x04F2: return "Chicony"
+                    case 0x0C45: return "Sonix Technology"
+                    case 0x05E3: return "Genesys Logic"
+                    case 0x1235: return "Focusrite"
+                    case 0x1397: return "Behringer"
+                    default: return ""
+                    }
+                }()
+
+                let knownProduct: String? = {
+                    switch (idV, idP) {
+                    case (0x046D, 0x0825): return "Logitech Webcam C270"
+                    case (0x046D, 0x0826): return "Logitech HD Webcam C525"
+                    case (0x046D, 0x081B): return "Logitech Webcam C310"
+                    case (0x046D, 0x082D): return "Logitech HD Pro Webcam C920"
+                    case (0x046D, 0x0892): return "Logitech HD Pro Webcam C920"
+                    case (0x046D, 0x085C): return "Logitech C922 Pro Stream Webcam"
+                    case (0x046D, 0x08E5): return "Logitech C920 HD Pro Webcam"
+                    case (0x046D, 0x085E): return "Logitech BRIO 4K Stream Edition"
+                    default:
+                        if idV == 0x046D && (idP & 0xFF00) == 0x0800 {
+                            return "Logitech Webcam (\(pHex))"
+                        }
+                        return nil
+                    }
+                }()
+
                 let generic = prod.isEmpty || prod == "IOUSBHostDevice" || prod == "IOUSBDevice" || prod == "AppleUSBHostDevice"
-                let displayName = generic ? ((!vHex.isEmpty && !pHex.isEmpty) ? "USB Device (\(vHex):\(pHex))" : "USB Device") : prod
+                let displayName: String = {
+                    if !generic { return prod }
+                    if let kp = knownProduct { return kp }
+                    if !vHex.isEmpty && !pHex.isEmpty { return "USB Device (\(vHex):\(pHex))" }
+                    return "USB Device"
+                }()
                 let pInfo = resolveUSBPortInfo(for: svc)
 
-                devs.append(USBDeviceItem(id: key, name: displayName, manufacturer: vend, vendorID: vHex, productID: pHex, serialNumber: serial, speed: speeds[(props["Device Speed"] as? NSNumber)?.intValue ?? -1] ?? "", locationID: lHex, bcdDevice: bcdStr, currentRequired: req > 0 ? "\(req) mA" : "", currentAvailable: avail > 0 ? "\(avail * 2) mA" : "", extraCurrent: extra > 0 ? "\(extra) mA" : "", busName: busLabel, mountPath: matchedVol?.1, volumeName: matchedVol?.0, isHub: isHub, usbPortPath: pInfo?.portPath, usbConnectorType: pInfo?.connectorType))
+                devs.append(USBDeviceItem(id: key, name: displayName, manufacturer: resolvedVendor, vendorID: vHex, productID: pHex, serialNumber: serial, speed: speeds[(props["Device Speed"] as? NSNumber)?.intValue ?? -1] ?? "", locationID: lHex, bcdDevice: bcdStr, currentRequired: req > 0 ? "\(req) mA" : "", currentAvailable: avail > 0 ? "\(avail * 2) mA" : "", extraCurrent: extra > 0 ? "\(extra) mA" : "", busName: busLabel, mountPath: matchedVol?.1, volumeName: matchedVol?.0, isHub: isHub, usbPortPath: pInfo?.portPath, usbConnectorType: pInfo?.connectorType))
             }
         }
         devs.sort { $0.locationID < $1.locationID }

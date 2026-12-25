@@ -194,6 +194,12 @@ struct BluetoothView: View {
             }
             
             if let ids = viewModel.controllerInfo.vendorProductIDs, !ids.isEmpty {
+                if let vendorName = resolveBluetoothVendorName(from: ids) {
+                    controllerDetailRow(
+                        label: NSLocalizedString("bluetooth.manufacturer", value: "Производитель", comment: ""),
+                        value: vendorName
+                    )
+                }
                 controllerDetailRow(
                     label: NSLocalizedString("bluetooth.device_id", value: "ID устройства", comment: ""),
                     value: ids,
@@ -401,6 +407,9 @@ struct BluetoothView: View {
                         infoRow(label: NSLocalizedString("bluetooth.firmware_colon", value: "Прошивка:", comment: ""), value: firmware)
                     }
                     if let ids = item.vendorProductIDs, !ids.isEmpty {
+                        if let vendorName = resolveBluetoothVendorName(from: ids) {
+                            infoRow(label: NSLocalizedString("bluetooth.manufacturer_colon", value: "Производитель:", comment: ""), value: vendorName)
+                        }
                         infoRow(label: NSLocalizedString("bluetooth.device_id_colon", value: "ID устройства:", comment: ""), value: ids)
                     }
                 }

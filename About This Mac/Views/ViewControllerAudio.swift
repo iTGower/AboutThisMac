@@ -473,43 +473,12 @@ extension AudioView {
 
     @ViewBuilder
     private func AudioSpecRow(label: String, value: String, tooltip: String = "") -> some View {
-        let clickToCopyText = NSLocalizedString("click_to_copy", value: "Click to copy", comment: "Click to copy hint")
-        let baseInfo = tooltip.isEmpty ? value : "\(value) [\(tooltip)]"
-        let finalTooltip = "\(baseInfo) — \(clickToCopyText)"
-        
-        HStack(spacing: 8) {
-            Text(label)
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: true, vertical: false)
-            Spacer(minLength: 8)
-            Text(LocalizedStringKey(value))
-                .fontWeight(.medium)
-                .foregroundColor(.primary)
-                .multilineTextAlignment(.trailing)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .font(.system(size: 12))
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
-        .background(Color(NSColor.windowBackgroundColor).opacity(0.4))
-        .cornerRadius(8)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            guard value != "—" else { return }
-            copyToClipboard(text: value)
+        AudioSpecRowView(label: label, value: value, tooltip: tooltip) { copiedText in
+            copyToClipboard(text: copiedText)
             triggerToast(message: NSLocalizedString("copied", value: "Copied", comment: "Copied success message"))
         }
-        .onHover { isHovered in
-            if isHovered && value != "—" {
-                NSCursor.pointingHand.set()
-            } else {
-                NSCursor.arrow.set()
-            }
-        }
-        .help(finalTooltip)
     }
-    
+
     private func copyToClipboard(text: String) {
         let pasteboard = NSPasteboard.general
         pasteboard.declareTypes([.string], owner: nil)
@@ -759,7 +728,7 @@ struct MenuHoverModifier: ViewModifier {
             .background(
                 RoundedRectangle(cornerRadius: 8)
                     .fill(isHovered
-                          ? Color.accentColor.opacity(0.5)
+                          ? Color.primary.opacity(0.12)
                           : Color(NSColor.separatorColor).opacity(0))
                     .cornerRadius(10)
             )
@@ -767,3 +736,54 @@ struct MenuHoverModifier: ViewModifier {
     }
 }
 
+
+private struct AudioSpecRowView: View {
+    let label: String
+    let value: String
+    let tooltip: String
+    let onCopy: (String) -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        let clickToCopyText = NSLocalizedString("click_to_copy", value: "Click to copy", comment: "Click to copy hint")
+        let baseInfo = tooltip.isEmpty ? value : "\(value) [\(tooltip)]"
+        let finalTooltip = "\(baseInfo) — \(clickToCopyText)"
+        let canCopy = value != "—"
+
+        HStack(spacing: 8) {
+            Text(label)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: true, vertical: false)
+            Spacer(minLength: 8)
+            Text(LocalizedStringKey(value))
+                .fontWeight(.medium)
+                .foregroundColor(.primary)
+                .multilineTextAlignment(.trailing)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.system(size: 12))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(isHovered && canCopy ? Color.primary.opacity(0.12) : Color.clear)
+        )
+        .animation(.easeInOut(duration: 0.15), value: isHovered)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard canCopy else { return }
+            onCopy(value)
+        }
+        .onHover { hovering in
+            isHovered = hovering
+            if hovering && canCopy {
+                NSCursor.pointingHand.set()
+            } else {
+                NSCursor.arrow.set()
+            }
+        }
+        .help(finalTooltip)
+    }
+}

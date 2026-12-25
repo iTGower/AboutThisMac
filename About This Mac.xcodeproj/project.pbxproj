@@ -15,7 +15,6 @@
 		58B988D426D7ABFE0092EC5B /* ViewControllerDisplays.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58B988D326D7ABFE0092EC5B /* ViewControllerDisplays.swift */; };
 		58B988D926D7ACD80092EC5B /* ViewControllerStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58B988D626D7ACD70092EC5B /* ViewControllerStorage.swift */; };
 		58B988DA26D7ACD80092EC5B /* ViewControllerSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58B988D726D7ACD80092EC5B /* ViewControllerSupport.swift */; };
-		72E686C32862453700B8316D /* Reachability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72E686C22862453700B8316D /* Reachability.swift */; };
 		9664A9132BECC81D00B5E306 /* SystemFunctions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9664A9122BECC81D00B5E306 /* SystemFunctions.swift */; };
 		A32E77EC30B88FF600F446A7 /* com.opusit.About-This-Mac.FanHelper in CopyFiles */ = {isa = PBXBuildFile; fileRef = A32E77D830B87E3900F446A7 /* com.opusit.About-This-Mac.FanHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		A32E77EE30B8940B00F446A7 /* com.opusit.About-This-Mac.FanHelper in CopyFiles */ = {isa = PBXBuildFile; fileRef = A32E77D830B87E3900F446A7 /* com.opusit.About-This-Mac.FanHelper */; };
@@ -25,13 +24,11 @@
 		A3333F8930CC1AA400CD619E /* SystemReportExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3333F8830CC1AA400CD619E /* SystemReportExporter.swift */; };
 		A33D18DB3088D38B00A78057 /* HCNetworkViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33D18DA3088D37600A78057 /* HCNetworkViewModel.swift */; };
 		A33D18DD3088D3F600A78057 /* NetworkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33D18DC3088D3EF00A78057 /* NetworkView.swift */; };
-		A33D18DF3088D53D00A78057 /* ViewControllerNetwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33D18DE3088D53700A78057 /* ViewControllerNetwork.swift */; };
 		A35F73FC30757FD200D9FD21 /* Appicon.icon in Resources */ = {isa = PBXBuildFile; fileRef = A305E42F30756F1500A99956 /* Appicon.icon */; settings = {ASSET_TAGS = (icon, ); }; };
 		A36E8F0030C85B4C00119FDA /* StorageDriveCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A36E8EFF30C85B3B00119FDA /* StorageDriveCardView.swift */; };
 		A36E8F0230C8636600119FDA /* HardwareCarouselView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A36E8F0130C8636000119FDA /* HardwareCarouselView.swift */; };
 		A37293EF30BEEC7000F680C9 /* HCBluetoothViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37293EE30BEEC6700F680C9 /* HCBluetoothViewModel.swift */; };
 		A37293F130BEECA800F680C9 /* BluetoothView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37293F030BEECA500F680C9 /* BluetoothView.swift */; };
-		A37293F330BEECDF00F680C9 /* ViewControllerBluetooth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37293F230BEECDB00F680C9 /* ViewControllerBluetooth.swift */; };
 		A37293F530BEF0A200F680C9 /* IOBluetooth.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A37293F430BEF0A200F680C9 /* IOBluetooth.framework */; };
 		A37294F130BEEC7000F680C9 /* HCUSBViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37294F030BEEC6700F680C9 /* HCUSBViewModel.swift */; };
 		A37294F330BEECA800F680C9 /* USBView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37294F230BEECA500F680C9 /* USBView.swift */; };
@@ -47,7 +44,6 @@
 		C1D8307D2AAE57E500ABD4A4 /* Tooltips.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1D8307C2AAE57E500ABD4A4 /* Tooltips.swift */; };
 		C1EDE5612AC9E70C00878889 /* InitGlobalVariables.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1EDE5602AC9E70C00878889 /* InitGlobalVariables.swift */; };
 		C1EDE5632AC9E72900878889 /* CreateDataFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1EDE5622AC9E72900878889 /* CreateDataFiles.swift */; };
-		C1LOADIND000000000000001 /* LoadingIndicatorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1LOADIND000000000000002 /* LoadingIndicatorController.swift */; };
 		D903343B2F7F00AE000528E8 /* HCAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = D903343A2F7F00AE000528E8 /* HCAudio.swift */; };
 		DC6870462A63334400CAD908 /* HCVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC6870452A63334400CAD908 /* HCVersion.swift */; };
 		DC6870482A63336E00CAD908 /* HardwareCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC6870472A63336E00CAD908 /* HardwareCollector.swift */; };
@@ -128,7 +124,6 @@
 		58B988D326D7ABFE0092EC5B /* ViewControllerDisplays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewControllerDisplays.swift; sourceTree = "<group>"; };
 		58B988D626D7ACD70092EC5B /* ViewControllerStorage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ViewControllerStorage.swift; sourceTree = "<group>"; };
 		58B988D726D7ACD80092EC5B /* ViewControllerSupport.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ViewControllerSupport.swift; sourceTree = "<group>"; };
-		72E686C22862453700B8316D /* Reachability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reachability.swift; sourceTree = "<group>"; };
 		9664A9122BECC81D00B5E306 /* SystemFunctions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemFunctions.swift; sourceTree = "<group>"; };
 		A305E42F30756F1500A99956 /* Appicon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Appicon.icon; sourceTree = "<group>"; };
 		A324C7D43051C5CD00BC1C47 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -141,12 +136,10 @@
 		A3333F8830CC1AA400CD619E /* SystemReportExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemReportExporter.swift; sourceTree = "<group>"; };
 		A33D18DA3088D37600A78057 /* HCNetworkViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCNetworkViewModel.swift; sourceTree = "<group>"; };
 		A33D18DC3088D3EF00A78057 /* NetworkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkView.swift; sourceTree = "<group>"; };
-		A33D18DE3088D53700A78057 /* ViewControllerNetwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewControllerNetwork.swift; sourceTree = "<group>"; };
 		A36E8EFF30C85B3B00119FDA /* StorageDriveCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageDriveCardView.swift; sourceTree = "<group>"; };
 		A36E8F0130C8636000119FDA /* HardwareCarouselView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardwareCarouselView.swift; sourceTree = "<group>"; };
 		A37293EE30BEEC6700F680C9 /* HCBluetoothViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCBluetoothViewModel.swift; sourceTree = "<group>"; };
 		A37293F030BEECA500F680C9 /* BluetoothView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothView.swift; sourceTree = "<group>"; };
-		A37293F230BEECDB00F680C9 /* ViewControllerBluetooth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewControllerBluetooth.swift; sourceTree = "<group>"; };
 		A37293F430BEF0A200F680C9 /* IOBluetooth.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOBluetooth.framework; path = System/Library/Frameworks/IOBluetooth.framework; sourceTree = SDKROOT; };
 		A37294F030BEEC6700F680C9 /* HCUSBViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCUSBViewModel.swift; sourceTree = "<group>"; };
 		A37294F230BEECA500F680C9 /* USBView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = USBView.swift; sourceTree = "<group>"; };
@@ -165,7 +158,6 @@
 		C1D8307C2AAE57E500ABD4A4 /* Tooltips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tooltips.swift; sourceTree = "<group>"; };
 		C1EDE5602AC9E70C00878889 /* InitGlobalVariables.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InitGlobalVariables.swift; sourceTree = "<group>"; };
 		C1EDE5622AC9E72900878889 /* CreateDataFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateDataFiles.swift; sourceTree = "<group>"; };
-		C1LOADIND000000000000002 /* LoadingIndicatorController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadingIndicatorController.swift; sourceTree = "<group>"; };
 		D903343A2F7F00AE000528E8 /* HCAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCAudio.swift; sourceTree = "<group>"; };
 		DC6870452A63334400CAD908 /* HCVersion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HCVersion.swift; sourceTree = "<group>"; };
 		DC6870472A63336E00CAD908 /* HardwareCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardwareCollector.swift; sourceTree = "<group>"; };
@@ -280,7 +272,6 @@
 				A37294F030BEEC6700F680C9 /* HCUSBViewModel.swift */,
 				A37294F230BEECA500F680C9 /* USBView.swift */,
 				A39D9D10306435D300D94BFB /* ContentView.swift */,
-				C1LOADIND000000000000002 /* LoadingIndicatorController.swift */,
 				LANGSV000000000000002 /* LanguageSelectorView.swift */,
 				LANGWC000000000000002 /* LanguageSelectorWindowController.swift */,
 				A33D18DC3088D3EF00A78057 /* NetworkView.swift */,
@@ -288,8 +279,6 @@
 				C1D8307C2AAE57E500ABD4A4 /* Tooltips.swift */,
 				A3EBEFBD308924FC00C7D68D /* ThermalView.swift */,
 				115D921326D6F65500F5DF35 /* ViewController.swift */,
-				A33D18DE3088D53700A78057 /* ViewControllerNetwork.swift */,
-				A37293F230BEECDB00F680C9 /* ViewControllerBluetooth.swift */,
 				VCAUDIO0000000000000002 /* ViewControllerAudio.swift */,
 				58B988D326D7ABFE0092EC5B /* ViewControllerDisplays.swift */,
 				58B988D626D7ACD70092EC5B /* ViewControllerStorage.swift */,
@@ -303,7 +292,6 @@
 			isa = PBXGroup;
 			children = (
 				115D922326D6F6AE00F5DF35 /* InsertExtension.swift */,
-				72E686C22862453700B8316D /* Reachability.swift */,
 				114545F52710E3AE0017655D /* Shell.swift */,
 			);
 			path = Utilities;
@@ -472,7 +460,6 @@
 				DC6870582A6473E400CAD908 /* HCSerialNumber.swift in Sources */,
 				DC6870502A640A9F00CAD908 /* HCStartupDisk.swift in Sources */,
 				DC68704E2A63453900CAD908 /* HCRAM.swift in Sources */,
-				72E686C32862453700B8316D /* Reachability.swift in Sources */,
 				C1EDE5632AC9E72900878889 /* CreateDataFiles.swift in Sources */,
 				A3EBEFBE3089250100C7D68D /* ThermalView.swift in Sources */,
 				58B988D926D7ACD80092EC5B /* ViewControllerStorage.swift in Sources */,
@@ -484,10 +471,8 @@
 				VCAUDIO0000000000000001 /* ViewControllerAudio.swift in Sources */,
 				DC6870562A6473AE00CAD908 /* HCGPU.swift in Sources */,
 				DC6870462A63334400CAD908 /* HCVersion.swift in Sources */,
-				A33D18DF3088D53D00A78057 /* ViewControllerNetwork.swift in Sources */,
 				C1BAD6FF26D70091008460FB /* WindowController.swift in Sources */,
 				A3333EE130CC01A700CD619E /* NetworkDiagnosticsService.swift in Sources */,
-				C1LOADIND000000000000001 /* LoadingIndicatorController.swift in Sources */,
 				DC6870482A63336E00CAD908 /* HardwareCollector.swift in Sources */,
 				A36E8F0030C85B4C00119FDA /* StorageDriveCardView.swift in Sources */,
 				A33D18DB3088D38B00A78057 /* HCNetworkViewModel.swift in Sources */,
@@ -501,7 +486,6 @@
 				C1D8307D2AAE57E500ABD4A4 /* Tooltips.swift in Sources */,
 				DC68705C2A6474B600CAD908 /* HCDisplay.swift in Sources */,
 				C1EDE5612AC9E70C00878889 /* InitGlobalVariables.swift in Sources */,
-				A37293F330BEECDF00F680C9 /* ViewControllerBluetooth.swift in Sources */,
 				DC68705A2A6473F000CAD908 /* HCBootloader.swift in Sources */,
 				A33D18DD3088D3F600A78057 /* NetworkView.swift in Sources */,
 				A3EBEFBC308924D500C7D68D /* HCThermalViewModel.swift in Sources */,
@@ -631,7 +615,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 014;
+				CURRENT_PROJECT_VERSION = 015;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = NO;
@@ -654,7 +638,7 @@
 					"$(SDKROOT)/usr/lib/swift",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.6;
-				MARKETING_VERSION = 2.5.1;
+				MARKETING_VERSION = 2.6.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.opusit.About-This-Mac";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

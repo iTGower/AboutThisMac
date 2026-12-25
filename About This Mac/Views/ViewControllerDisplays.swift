@@ -28,6 +28,38 @@ struct DisplayInfo: Identifiable {
 
 // MARK: - View Model
 
+nonisolated private func resolveEDIDDisplayVendor(vendorID: UInt32, displayName: String) -> String? {
+    if vendorID == 0x0610 || displayName.localizedCaseInsensitiveContains("studio display") || displayName.localizedCaseInsensitiveContains("pro display xdr") || displayName.localizedCaseInsensitiveContains("built-in") {
+        return "Apple Inc."
+    }
+    guard vendorID > 0 && vendorID <= 0xFFFF else { return nil }
+    let c1 = Int((vendorID >> 10) & 0x1F)
+    let c2 = Int((vendorID >> 5) & 0x1F)
+    let c3 = Int(vendorID & 0x1F)
+    var pnp = ""
+    if (1...26).contains(c1), (1...26).contains(c2), (1...26).contains(c3),
+       let s1 = UnicodeScalar(c1 + 64), let s2 = UnicodeScalar(c2 + 64), let s3 = UnicodeScalar(c3 + 64) {
+        pnp = String([Character(s1), Character(s2), Character(s3)])
+    }
+    let brandMap: [String: String] = [
+        "APP": "Apple Inc.", "GSM": "LG Electronics", "LGD": "LG Display",
+        "SAM": "Samsung", "SEC": "Samsung Display", "AUS": "ASUS", "ACI": "ASUS",
+        "DEL": "Dell", "BNQ": "BenQ", "ACR": "Acer", "MSI": "MSI",
+        "GBT": "Gigabyte", "VSC": "ViewSonic", "HWP": "HP Inc.", "HPN": "HP Inc.",
+        "LEN": "Lenovo", "PHL": "Philips", "SNY": "Sony", "AOC": "AOC",
+        "HWT": "Huawei", "XMI": "Xiaomi", "IVM": "iiyama", "NEC": "NEC",
+        "ENC": "EIZO", "SHP": "Sharp", "MEI": "Panasonic", "HEC": "Hisense",
+        "TCL": "TCL", "VIZ": "Vizio", "ICN": "Innocn", "KTC": "KTC",
+        "HKC": "HKC", "RZR": "Razer", "CSR": "Corsair", "TSB": "Toshiba",
+        "HTC": "Hitachi", "JVC": "JVC", "LOE": "Loewe", "BNO": "Bang & Olufsen",
+        "AUO": "AU Optronics", "BOE": "BOE Technology", "CMN": "Innolux / Chi Mei"
+    ]
+    if !pnp.isEmpty {
+        return brandMap[pnp].map { "\($0) (\(pnp))" } ?? pnp
+    }
+    return nil
+}
+
 @MainActor
 enum DisplaysViewModel {
     
@@ -171,10 +203,16 @@ enum DisplaysViewModel {
         
         let vendorID = CGDisplayVendorNumber(displayID)
         let modelID = CGDisplayModelNumber(displayID)
+        if let edidVendor = resolveEDIDDisplayVendor(vendorID: vendorID, displayName: screen.localizedName) {
+            extra.append(DisplayDetailItem(
+                key: NSLocalizedString("display.key.manufacturer", value: "Производитель", comment: ""),
+                value: edidVendor
+            ))
+        }
         if vendorID != 0 || modelID != 0 {
             extra.append(DisplayDetailItem(
                 key: NSLocalizedString("display.key.edid_ids", comment: ""),
-                value: String(format: "0x%04X / 0x%04X", vendorID, modelID)
+                value: String(format: "%04X:%04X", vendorID, modelID)
             ))
         }
         

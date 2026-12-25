@@ -334,25 +334,96 @@ final class HCAudio: @unchecked Sendable {
         return AudioInfo(codecName: codecName, vendorName: manufacturer, deviceName: deviceName, layoutId: layoutId, driver: "eqMac", codecHex: codecHex, vendorHex: "", deviceHex: "")
     }
     
+    private func detectGPUAudioCodecInfo() -> (codecName: String, codecHex: String, gpuPciHex: String)? {
+        let codecOut = runCommand("ioreg -l -r -c IOHDACodecDevice -w 0 2>/dev/null")
+        guard !codecOut.isEmpty else { return nil }
+        for line in codecOut.components(separatedBy: .newlines) {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.contains("\"IOHDACodecVendorID\" ="), let eq = t.range(of: "=") {
+                let raw = t[eq.upperBound...].trimmingCharacters(in: .whitespaces)
+                let val: UInt32? = raw.lowercased().hasPrefix("0x") ? UInt32(raw.dropFirst(2), radix: 16) : UInt32(raw)
+                if let id = val, id > 0 {
+                    let vendor = (id >> 16) & 0xFFFF
+                    if vendor == 0x10DE || vendor == 0x1002 || vendor == 0x8086 {
+                        let (cName, cHex) = lookupCodecName(vendorId: id)
+                        let gpuPci = detectGPUAudioPciIds(targetVendor: UInt16(vendor))
+                        return (cName, cHex, gpuPci)
+                    }
+                }
+            }
+        }
+        return nil
+    }
+
+    private func detectGPUAudioPciIds(targetVendor: UInt16) -> String {
+        let pciOut = runCommand("ioreg -p IODeviceTree -l -w 0 2>/dev/null")
+        guard !pciOut.isEmpty else { return "" }
+        var curVid: UInt16 = 0
+        var curDid: UInt16 = 0
+        var isAudioClass = false
+        for line in pciOut.components(separatedBy: .newlines) {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("+-o ") {
+                if curVid == targetVendor && isAudioClass && curDid > 0 {
+                    return String(format: "%04X:%04X", curVid, curDid)
+                }
+                curVid = 0; curDid = 0; isAudioClass = false
+            } else if t.contains("\"vendor-id\" = <"), let lt = t.range(of: "<"), let gt = t.range(of: ">") {
+                let hex = String(t[lt.upperBound..<gt.lowerBound]).replacingOccurrences(of: " ", with: "")
+                if hex.count >= 4, let b0 = UInt16(hex.prefix(2), radix: 16), let b1 = UInt16(hex.dropFirst(2).prefix(2), radix: 16) {
+                    curVid = b0 | (b1 << 8)
+                }
+            } else if t.contains("\"device-id\" = <"), let lt = t.range(of: "<"), let gt = t.range(of: ">") {
+                let hex = String(t[lt.upperBound..<gt.lowerBound]).replacingOccurrences(of: " ", with: "")
+                if hex.count >= 4, let b0 = UInt16(hex.prefix(2), radix: 16), let b1 = UInt16(hex.dropFirst(2).prefix(2), radix: 16) {
+                    curDid = b0 | (b1 << 8)
+                }
+            } else if t.contains("\"class-code\" = <030400") || t.contains("\"class-code\" = <010400") {
+                isAudioClass = true
+            }
+        }
+        if curVid == targetVendor && isAudioClass && curDid > 0 {
+            return String(format: "%04X:%04X", curVid, curDid)
+        }
+        return ""
+    }
+
     private func computeHDMIAudioInfo() -> AudioInfo? {
         for (name, props) in parseSystemProfilerDevices() {
             let isDefault = (props["Default Output Device"] ?? "").lowercased() == "yes"
+            guard isDefault else { continue }
             let transportLower = (props["Transport"] ?? "").trimmingCharacters(in: .whitespaces).lowercased()
-            guard isDefault, transportLower == "hdmi" || transportLower == "displayport" else { continue }
-            
             let outputSource = (props["Output Source"] ?? "").trimmingCharacters(in: .whitespaces)
-            let productName = (outputSource.isEmpty || outputSource.lowercased() == "default") ? name : outputSource
+            let combinedLower = "\(name) \(outputSource)".lowercased()
+
+            let isExplicitDisplayTransport = transportLower == "hdmi" || transportLower == "displayport"
+            let isGpuLineOrDigitalOut = (transportLower == "built-in" || transportLower == "pci" || transportLower.isEmpty) &&
+                (combinedLower.contains("line out") || combinedLower.contains("линейный выход") ||
+                 combinedLower.contains("digital out") || combinedLower.contains("цифровой выход") ||
+                 combinedLower.contains("hdmi") || combinedLower.contains("displayport"))
+
+            let gpuCodec = detectGPUAudioCodecInfo()
+            guard isExplicitDisplayTransport || (isGpuLineOrDigitalOut && gpuCodec != nil) else { continue }
+
+            let gpuName = HCGPU.shared.getGPU()
+            let rawProduct = (outputSource.isEmpty || outputSource.lowercased() == "default") ? name : outputSource
+            let productName: String = {
+                if let gc = gpuCodec, !gc.codecName.isEmpty {
+                    return "\(gc.codecName) (\(rawProduct))"
+                }
+                return rawProduct
+            }()
             let driverName = transportLower == "displayport" ? "DisplayPort" : "HDMI"
-            
+
             return AudioInfo(
                 codecName: productName,
-                vendorName: HCGPU.shared.getGPU(),
-                deviceName: "",
+                vendorName: gpuName,
+                deviceName: gpuCodec?.gpuPciHex ?? "",
                 layoutId: "",
                 driver: driverName,
-                codecHex: "",
+                codecHex: gpuCodec?.codecHex ?? "",
                 vendorHex: "",
-                deviceHex: ""
+                deviceHex: gpuCodec?.gpuPciHex ?? ""
             )
         }
         return nil

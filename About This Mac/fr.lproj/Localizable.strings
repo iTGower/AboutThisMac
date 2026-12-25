@@ -421,3 +421,18 @@ Anchor Apple & Opus";
 "usb.extra_power" = "Courant supplémentaire";
 "usb.volume" = "Volume";
 "usb.serial" = "Numéro de série";
+
+// v2.6.0
+"bluetooth.manufacturer" = "Fabricant";
+"bluetooth.manufacturer_colon" = "Fabricant :";
+"bluetooth.type.vr" = "Casque VR / AR";
+"bluetooth.type.gamepad" = "Manette / Joystick";
+"bluetooth.forget_device" = "Oublier cet appareil...";
+"bluetooth.forget_title" = "Oublier l’appareil « %@ » ?";
+"bluetooth.forget_message" = "Cet appareil sera supprimé de Mes appareils et déconnecté de ce Mac.";
+"bluetooth.forget_confirm" = "Oublier l’appareil";
+"common.cancel" = "Annuler";
+"display.key.manufacturer" = "Fabricant";
+"bluetooth.nearby_devices" = "Appareils à proximité";
+"bluetooth.scanning" = "Recherche d’appareils à proximité...";
+"bluetooth.no_nearby" = "Aucun appareil détecté à proximité";

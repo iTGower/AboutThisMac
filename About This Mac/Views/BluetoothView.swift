@@ -21,11 +21,16 @@ struct BluetoothView: View {
                     
                     if !viewModel.hasHardware {
                         noHardwareCard
-                    } else if viewModel.devices.isEmpty {
-                        emptyStateCard
                     } else {
-                        ForEach(viewModel.devices) { device in
-                            deviceRow(device)
+                        if viewModel.devices.isEmpty {
+                            emptyStateCard
+                        } else {
+                            ForEach(viewModel.devices) { device in
+                                deviceRow(device)
+                            }
+                        }
+                        if viewModel.isPoweredOn {
+                            nearbyDevicesSection
                         }
                     }
                 }
@@ -35,9 +40,8 @@ struct BluetoothView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .onAppear {
-            viewModel.refresh()
-        }
+        .onAppear { viewModel.refresh() }
+        .onDisappear { viewModel.stopNearbyDiscovery() }
     }
     
     private var controllerCard: some View {
@@ -299,6 +303,64 @@ struct BluetoothView: View {
         )
     }
     
+
+    private var nearbyDevicesSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Text(NSLocalizedString("bluetooth.nearby_devices", value: "Устройства рядом", comment: ""))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(.secondary)
+                Spacer()
+                if viewModel.isScanningNearby {
+                    ProgressView().controlSize(.small).scaleEffect(0.65)
+                } else {
+                    Button { viewModel.startNearbyDiscovery() } label: {
+                        Image(systemName: "arrow.clockwise").font(.system(size: 11)).foregroundColor(.secondary)
+                    }.buttonStyle(.plain)
+                }
+            }
+            .padding(.top, 6).padding(.horizontal, 4)
+
+            if viewModel.nearbyDevices.isEmpty {
+                HStack {
+                    Spacer()
+                    Text(viewModel.isScanningNearby
+                        ? NSLocalizedString("bluetooth.scanning", value: "Поиск устройств рядом...", comment: "")
+                        : NSLocalizedString("bluetooth.no_nearby", value: "Устройства рядом не найдены", comment: ""))
+                        .font(.system(size: 11)).foregroundColor(.secondary)
+                    Spacer()
+                }
+                .padding(14)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(NSColor.controlBackgroundColor).opacity(0.3)))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.primary.opacity(0.05), lineWidth: 1))
+            } else {
+                ForEach(viewModel.nearbyDevices) { nearby in
+                    HStack(spacing: 10) {
+                        Image(systemName: nearby.systemIconName).font(.system(size: 15)).foregroundColor(.secondary).frame(width: 24, height: 24)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(nearby.name).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                            HStack(spacing: 6) {
+                                Text(nearby.deviceType).font(.system(size: 10)).foregroundColor(.secondary)
+                                if let rssi = nearby.rssi {
+                                    Text("• \(rssi) dBm").font(.system(size: 10)).foregroundColor(.secondary.opacity(0.8))
+                                }
+                            }
+                        }
+                        Spacer()
+                        Button(NSLocalizedString("bluetooth.connect", value: "Подключить", comment: "")) {
+                            viewModel.pairAndConnectNearbyDevice(nearby)
+                        }
+                        .buttonStyle(.bordered).controlSize(.small)
+                        .disabled(viewModel.busyDeviceIDs.contains(nearby.address))
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 9)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(NSColor.controlBackgroundColor).opacity(0.4)))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.primary.opacity(0.06), lineWidth: 1))
+                }
+            }
+        }
+    }
+
     private var emptyStateCard: some View {
         HStack {
             Spacer()
@@ -374,8 +436,10 @@ struct BluetoothView: View {
                                     .font(.system(size: 11, weight: .medium))
                             }
                         }
+                        .buttonStyle(.bordered)
                         .controlSize(.small)
                         .disabled(viewModel.busyDeviceIDs.contains(item.address))
+                        .zIndex(2)
                     }
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .bold))
@@ -412,6 +476,40 @@ struct BluetoothView: View {
                         }
                         infoRow(label: NSLocalizedString("bluetooth.device_id_colon", value: "ID устройства:", comment: ""), value: ids)
                     }
+
+                    HStack {
+                        Spacer()
+                        Button(role: .destructive) {
+                            let alert = NSAlert()
+                            alert.messageText = String(
+                                format: NSLocalizedString("bluetooth.forget_title", value: "Забыть устройство «%@»?", comment: ""),
+                                item.name
+                            )
+                            alert.informativeText = NSLocalizedString(
+                                "bluetooth.forget_message",
+                                value: "Устройство будет удалено из списка «Мои устройства» и отключено от этого Mac.",
+                                comment: ""
+                            )
+                            alert.alertStyle = .warning
+                            alert.addButton(withTitle: NSLocalizedString("bluetooth.forget_confirm", value: "Забыть устройство", comment: ""))
+                            alert.addButton(withTitle: NSLocalizedString("common.cancel", value: "Отмена", comment: ""))
+                            if alert.runModal() == .alertFirstButtonReturn {
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    viewModel.forgetDevice(item)
+                                }
+                            }
+                        } label: {
+                            Label(
+                                NSLocalizedString("bluetooth.forget_device", value: "Забыть это устройство...", comment: ""),
+                                systemImage: "trash"
+                            )
+                            .font(.system(size: 11, weight: .medium))
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .tint(.red)
+                    }
+                    .padding(.top, 4)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)

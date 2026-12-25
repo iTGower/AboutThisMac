@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import IOBluetooth
+@preconcurrency import IOBluetooth
 import IOKit
 import Combine
 @preconcurrency import UserNotifications
@@ -90,7 +90,7 @@ struct BluetoothControllerInfo {
     var state: String? = nil
 }
 
-struct BluetoothDeviceItem: Identifiable {
+struct BluetoothDeviceItem: Identifiable, Codable {
     let id: String
     let name: String
     let address: String
@@ -104,20 +104,141 @@ struct BluetoothDeviceItem: Identifiable {
 }
 
 @MainActor
-final class BluetoothViewModel: ObservableObject {
+final class BluetoothViewModel: NSObject, ObservableObject {
     @Published var isPoweredOn: Bool = false
     @Published var hasHardware: Bool = true
     @Published var isLoading: Bool = false
     @Published var controllerAddress: String = "—"
     @Published var controllerInfo = BluetoothControllerInfo()
     @Published var devices: [BluetoothDeviceItem] = []
+    @Published var nearbyDevices: [BluetoothDeviceItem] = []
+    @Published var isScanningNearby: Bool = false
     @Published var busyDeviceIDs: Set<String> = []
     @Published var isRestartingDaemon: Bool = false
     
     private var refreshTask: Task<Void, Never>?
+    private var hotPlugWorkItem: DispatchWorkItem?
+    private var deviceInquiry: IOBluetoothDeviceInquiry?
+    private var activePairSession: IOBluetoothDevicePair?
+    private var connectNotification: IOBluetoothUserNotification?
+    private var disconnectNotifications: [String: IOBluetoothUserNotification] = [:]
+    private var cachedAccessories: [String: BluetoothDeviceItem] = [:]
     
-    init() {
-        // Вызов refresh() перенесён в .onAppear во View
+    private static let cachedAccessoriesDefaultsKey = "AboutThisMac.SavedBluetoothAccessories.v1"
+
+    private static func loadSavedAccessories() -> [String: BluetoothDeviceItem] {
+        guard let data = UserDefaults.standard.data(forKey: cachedAccessoriesDefaultsKey),
+              let decoded = try? JSONDecoder().decode([String: BluetoothDeviceItem].self, from: data) else {
+            return [:]
+        }
+        return decoded
+    }
+
+    private func persistSavedAccessories() {
+        if let data = try? JSONEncoder().encode(cachedAccessories) {
+            UserDefaults.standard.set(data, forKey: Self.cachedAccessoriesDefaultsKey)
+        }
+    }
+
+    override init() {
+        let saved = Self.loadSavedAccessories()
+        self.cachedAccessories = saved
+        if !saved.isEmpty {
+            let offlineInitial = saved.values.map { item in
+                BluetoothDeviceItem(
+                    id: item.id,
+                    name: item.name,
+                    address: item.address,
+                    isConnected: false,
+                    systemIconName: item.systemIconName,
+                    deviceType: item.deviceType,
+                    batteryLevel: nil,
+                    rssi: nil,
+                    firmwareVersion: item.firmwareVersion,
+                    vendorProductIDs: item.vendorProductIDs
+                )
+            }
+            self.devices = Self.sortDevices(offlineInitial)
+        }
+        super.init()
+        setupHotPlugObservers()
+    }
+
+    isolated deinit {
+        stopNearbyDiscovery()
+        connectNotification?.unregister()
+        disconnectNotifications.values.forEach { $0.unregister() }
+        DistributedNotificationCenter.default().removeObserver(self)
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    private func setupHotPlugObservers() {
+        // 1. Уведомления о включении/выключении контроллера и изменении статуса Bluetooth в macOS
+        let dnc = DistributedNotificationCenter.default()
+        for name in [
+            "com.apple.bluetooth.status",
+            "IOBluetoothHostControllerPoweredOnNotification",
+            "IOBluetoothHostControllerPoweredOffNotification"
+        ] {
+            dnc.addObserver(self, selector: #selector(handleBluetoothHotPlugEvent(_:)), name: NSNotification.Name(name), object: nil)
+            NotificationCenter.default.addObserver(self, selector: #selector(handleBluetoothHotPlugEvent(_:)), name: NSNotification.Name(name), object: nil)
+        }
+
+        // 2. Уведомления IOBluetooth о горячем подключении любого устройства
+        connectNotification = IOBluetoothDevice.register(forConnectNotifications: self, selector: #selector(handleDeviceConnected(_:device:)))
+    }
+
+    @objc nonisolated private func handleBluetoothHotPlugEvent(_ notification: Notification) {
+        let name = notification.name.rawValue
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            if name == "com.apple.bluetooth.status" && (self.isScanningNearby || self.isLoading) {
+                return
+            }
+            self.scheduleHotPlugRefresh(delay: 0.65)
+        }
+    }
+
+    @objc nonisolated private func handleDeviceConnected(_ notification: IOBluetoothUserNotification?, device: IOBluetoothDevice?) {
+        let addr = device?.addressString?.replacingOccurrences(of: "-", with: ":").uppercased()
+        nonisolated(unsafe) let devRef = device
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            if let devRef, let addr {
+                self.disconnectNotifications[addr]?.unregister()
+                if let sub = devRef.register(forDisconnectNotification: self, selector: #selector(self.handleDeviceDisconnected(_:device:))) {
+                    self.disconnectNotifications[addr] = sub
+                }
+            }
+            self.scheduleHotPlugRefresh(delay: 0.25)
+        }
+    }
+
+    @objc nonisolated private func handleDeviceDisconnected(_ notification: IOBluetoothUserNotification?, device: IOBluetoothDevice?) {
+        DispatchQueue.main.async { [weak self] in
+            self?.scheduleHotPlugRefresh(delay: 0.25)
+        }
+    }
+
+    private func scheduleHotPlugRefresh(delay: TimeInterval) {
+        hotPlugWorkItem?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            self?.refresh()
+        }
+        hotPlugWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
+    }
+
+    private func registerDisconnectWatchers(for devices: [BluetoothDeviceItem]) {
+        for dev in devices where dev.isConnected {
+            let normAddr = dev.address.replacingOccurrences(of: "-", with: ":").uppercased()
+            guard normAddr != "—", disconnectNotifications[normAddr] == nil else { continue }
+            let hyphenAddr = normAddr.replacingOccurrences(of: ":", with: "-").lowercased()
+            if let btDev = IOBluetoothDevice(addressString: normAddr) ?? IOBluetoothDevice(addressString: hyphenAddr),
+               let sub = btDev.register(forDisconnectNotification: self, selector: #selector(handleDeviceDisconnected(_:device:))) {
+                disconnectNotifications[normAddr] = sub
+            }
+        }
     }
     
     func refresh() {
@@ -180,18 +301,21 @@ final class BluetoothViewModel: ObservableObject {
             
             if Task.isCancelled { return }
             
-            var updatedDevices = parsed.devices
-            if !initialDevices.isEmpty {
-                updatedDevices = initialDevices
-                for index in updatedDevices.indices {
-                    let addr = updatedDevices[index].address.replacingOccurrences(of: "-", with: ":")
-                    if let spDevice = parsed.devices.first(where: { $0.address.replacingOccurrences(of: "-", with: ":") == addr }) {
-                        updatedDevices[index].firmwareVersion = spDevice.firmwareVersion
-                        updatedDevices[index].vendorProductIDs = spDevice.vendorProductIDs
-                        if updatedDevices[index].batteryLevel == nil {
-                            updatedDevices[index].batteryLevel = spDevice.batteryLevel
-                        }
+            var updatedDevices = initialDevices
+            for index in updatedDevices.indices {
+                let addr = updatedDevices[index].address.replacingOccurrences(of: "-", with: ":").uppercased()
+                if let spDevice = parsed.devices.first(where: { $0.address.replacingOccurrences(of: "-", with: ":").uppercased() == addr }) {
+                    updatedDevices[index].firmwareVersion = spDevice.firmwareVersion
+                    updatedDevices[index].vendorProductIDs = spDevice.vendorProductIDs
+                    if updatedDevices[index].batteryLevel == nil {
+                        updatedDevices[index].batteryLevel = spDevice.batteryLevel
                     }
+                }
+            }
+            for spDevice in parsed.devices {
+                let addr = spDevice.address.replacingOccurrences(of: "-", with: ":").uppercased()
+                if !updatedDevices.contains(where: { $0.address.replacingOccurrences(of: "-", with: ":").uppercased() == addr }) {
+                    updatedDevices.append(spDevice)
                 }
             }
             
@@ -203,8 +327,58 @@ final class BluetoothViewModel: ObservableObject {
                 }
             }
             
-            let finalSortedDevices = Self.sortDevices(updatedDevices)
-            let finalPowered = hardwareDetected ? (parsed.isPoweredOn ?? ioBtPowered) : false
+            // 1. Фильтруем облачные устройства Continuity/iCloud (CloudPairedDevicesZone: iMac, Mac mini, iPad, iPhone в простое),
+            //    оставляя все подключённые устройства и все сопряжённые аксессуары (как «Мои устройства» в Системных настройках)
+            let myDevicesOnly = updatedDevices.filter { dev in
+                if dev.isConnected { return true }
+                let lowerName = dev.name.lowercased()
+                let lowerType = dev.deviceType.lowercased()
+                let isCloudHostDevice =
+                    lowerType.contains("телефон") || lowerType.contains("phone") ||
+                    lowerType.contains("планшет") || lowerType.contains("tablet") || lowerType.contains("pda") ||
+                    lowerType.contains("компьютер") || lowerType.contains("computer") || lowerType.contains("mac") ||
+                    lowerName.contains("imac") || lowerName.contains("mac mini") || lowerName.contains("macbook") ||
+                    lowerName.contains("mac pro") || lowerName.contains("mac studio") ||
+                    lowerName.contains("ipad") || lowerName.contains("iphone")
+                return !isCloudHostDevice
+            }
+
+            let prioritizedDevices = myDevicesOnly.sorted { lhs, rhs in
+                if lhs.isConnected != rhs.isConnected { return lhs.isConnected && !rhs.isConnected }
+                return false
+            }
+            var uniqueDevices: [BluetoothDeviceItem] = []
+            var seenAddresses = Set<String>()
+            var seenNameAndIDs = Set<String>()
+
+            for dev in prioritizedDevices {
+                let normAddr = dev.address.replacingOccurrences(of: "-", with: ":").uppercased()
+                let nameIdKey = "\(dev.name.lowercased())|\(dev.vendorProductIDs ?? "")"
+
+                if normAddr != "—" && seenAddresses.contains(normAddr) {
+                    if let idx = uniqueDevices.firstIndex(where: { $0.address.replacingOccurrences(of: "-", with: ":").uppercased() == normAddr }) {
+                        if uniqueDevices[idx].batteryLevel == nil { uniqueDevices[idx].batteryLevel = dev.batteryLevel }
+                        if uniqueDevices[idx].firmwareVersion == nil { uniqueDevices[idx].firmwareVersion = dev.firmwareVersion }
+                        if uniqueDevices[idx].vendorProductIDs == nil { uniqueDevices[idx].vendorProductIDs = dev.vendorProductIDs }
+                    }
+                    continue
+                }
+                if !(dev.vendorProductIDs ?? "").isEmpty && seenNameAndIDs.contains(nameIdKey) {
+                    if let idx = uniqueDevices.firstIndex(where: { "\($0.name.lowercased())|\($0.vendorProductIDs ?? "")" == nameIdKey }) {
+                        if uniqueDevices[idx].batteryLevel == nil { uniqueDevices[idx].batteryLevel = dev.batteryLevel }
+                        if uniqueDevices[idx].firmwareVersion == nil { uniqueDevices[idx].firmwareVersion = dev.firmwareVersion }
+                    }
+                    continue
+                }
+
+                if normAddr != "—" { seenAddresses.insert(normAddr) }
+                if !(dev.vendorProductIDs ?? "").isEmpty { seenNameAndIDs.insert(nameIdKey) }
+                uniqueDevices.append(dev)
+            }
+
+            let hasController = (IOBluetoothHostController.default() != nil)
+            let finalPowered = hardwareDetected ? (hasController ? ioBtPowered : (parsed.isPoweredOn ?? false)) : false
+            let finalSortedDevices = Self.sortDevices(uniqueDevices)
             
             let finalAddress: String
             if finalPowered {
@@ -222,7 +396,34 @@ final class BluetoothViewModel: ObservableObject {
                 self.controllerInfo = parsed.controllerInfo
                 self.isPoweredOn = finalPowered
                 self.controllerAddress = finalAddress
-                self.devices = finalSortedDevices
+                var mergedWithCache = finalSortedDevices
+                for dev in finalSortedDevices {
+                    let key = dev.address.replacingOccurrences(of: "-", with: ":").uppercased()
+                    if key != "—" { self.cachedAccessories[key] = dev }
+                }
+                for (key, cachedDev) in self.cachedAccessories {
+                    if !mergedWithCache.contains(where: { $0.address.replacingOccurrences(of: "-", with: ":").uppercased() == key }) {
+                        let offlineCopy = BluetoothDeviceItem(
+                            id: cachedDev.id,
+                            name: cachedDev.name,
+                            address: cachedDev.address,
+                            isConnected: false,
+                            systemIconName: cachedDev.systemIconName,
+                            deviceType: cachedDev.deviceType,
+                            batteryLevel: nil,
+                            rssi: nil,
+                            firmwareVersion: cachedDev.firmwareVersion,
+                            vendorProductIDs: cachedDev.vendorProductIDs
+                        )
+                        mergedWithCache.append(offlineCopy)
+                    }
+                }
+                self.devices = Self.sortDevices(mergedWithCache)
+                let knownAddrs = Set(self.devices.map { $0.address.replacingOccurrences(of: "-", with: ":").uppercased() })
+                self.nearbyDevices.removeAll { knownAddrs.contains($0.address.replacingOccurrences(of: "-", with: ":").uppercased()) }
+                self.persistSavedAccessories()
+                self.registerDisconnectWatchers(for: self.devices)
+                if !self.isPoweredOn { self.stopNearbyDiscovery(); self.nearbyDevices = [] }
                 self.isLoading = false
                 self.checkLowBatteryNotifications()
             }
@@ -670,21 +871,152 @@ final class BluetoothViewModel: ObservableObject {
         }
     }
 
+
+
+    func startNearbyDiscovery() {
+        guard hasHardware, isPoweredOn else {
+            stopNearbyDiscovery()
+            nearbyDevices = []
+            return
+        }
+        stopNearbyDiscovery()
+        isScanningNearby = true
+        let inquiry = IOBluetoothDeviceInquiry(delegate: self)
+        inquiry?.inquiryLength = 10
+        inquiry?.updateNewDeviceNames = false
+        deviceInquiry = inquiry
+        if (inquiry?.start() ?? kIOReturnError) != kIOReturnSuccess {
+            isScanningNearby = false
+        }
+    }
+
+    func stopNearbyDiscovery() {
+        if let inquiry = deviceInquiry {
+            inquiry.stop()
+            inquiry.delegate = nil
+            deviceInquiry = nil
+        }
+        isScanningNearby = false
+    }
+
+    func pairAndConnectNearbyDevice(_ device: BluetoothDeviceItem) {
+        let addr = device.address
+        guard addr != "—", !busyDeviceIDs.contains(addr) else { return }
+        busyDeviceIDs.insert(addr)
+        let normAddr = addr.replacingOccurrences(of: "-", with: ":").uppercased()
+        let hyphenAddr = normAddr.replacingOccurrences(of: ":", with: "-").lowercased()
+        stopNearbyDiscovery()
+
+        guard let btDevice = IOBluetoothDevice(addressString: normAddr) ?? IOBluetoothDevice(addressString: hyphenAddr) else {
+            busyDeviceIDs.remove(addr)
+            return
+        }
+        if btDevice.isPaired() {
+            _ = btDevice.openConnection(nil, withPageTimeout: 8000, authenticationRequired: false)
+        } else {
+            let pair = IOBluetoothDevicePair(device: btDevice)
+            activePairSession = pair
+            _ = pair?.start()
+            _ = btDevice.openConnection(nil, withPageTimeout: 8000, authenticationRequired: true)
+        }
+
+        Task.detached(priority: .userInitiated) {
+            let blueutilPaths = ["/opt/homebrew/bin/blueutil", "/usr/local/bin/blueutil"]
+            if let cli = blueutilPaths.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) {
+                _ = Self.run("\(cli) --pair \(hyphenAddr) 2>/dev/null; \(cli) --connect \(hyphenAddr) 2>/dev/null")
+            }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                self.busyDeviceIDs.remove(addr)
+                self.nearbyDevices.removeAll { $0.address.replacingOccurrences(of: "-", with: ":").uppercased() == normAddr }
+                let pairedItem = BluetoothDeviceItem(
+                    id: normAddr, name: device.name, address: normAddr,
+                    isConnected: btDevice.isConnected(), systemIconName: device.systemIconName,
+                    deviceType: device.deviceType, batteryLevel: nil, rssi: device.rssi,
+                    firmwareVersion: device.firmwareVersion, vendorProductIDs: device.vendorProductIDs
+                )
+                self.cachedAccessories[normAddr] = pairedItem
+                self.persistSavedAccessories()
+                self.refresh()
+                self.startNearbyDiscovery()
+            }
+        }
+    }
+
+    func forgetDevice(_ device: BluetoothDeviceItem) {
+        let addr = device.address
+        let normAddr = addr.replacingOccurrences(of: "-", with: ":").uppercased()
+        let hyphenAddr = normAddr.replacingOccurrences(of: ":", with: "-").lowercased()
+
+        // 1. Удаляем из постоянного кэша, watchers и текущего списка UI
+        disconnectNotifications[normAddr]?.unregister()
+        disconnectNotifications.removeValue(forKey: normAddr)
+        cachedAccessories.removeValue(forKey: normAddr)
+        persistSavedAccessories()
+        devices.removeAll { $0.address.replacingOccurrences(of: "-", with: ":").uppercased() == normAddr }
+
+        // 2. Отключаем и снимаем системное сопряжение в macOS (IOBluetoothDevice + blueutil при наличии)
+        let paired = (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice]) ?? []
+        let matchedDevice = paired.first(where: {
+            ($0.addressString ?? "").replacingOccurrences(of: "-", with: ":").uppercased() == normAddr
+        }) ?? IOBluetoothDevice(addressString: normAddr) ?? IOBluetoothDevice(addressString: hyphenAddr)
+
+        if let btDevice = matchedDevice {
+            if btDevice.isConnected() {
+                _ = btDevice.closeConnection()
+            }
+            let removeSel = Selector(("remove"))
+            if btDevice.responds(to: removeSel) {
+                _ = btDevice.perform(removeSel)
+            }
+        }
+
+        Task.detached(priority: .userInitiated) {
+            let blueutilPaths = ["/opt/homebrew/bin/blueutil", "/usr/local/bin/blueutil"]
+            if let cli = blueutilPaths.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) {
+                _ = Self.run("\(cli) --disconnect \(hyphenAddr) 2>/dev/null; \(cli) --unpair \(hyphenAddr) 2>/dev/null")
+            }
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            await MainActor.run { [weak self] in
+                self?.refresh()
+            }
+        }
+    }
+
     func toggleConnection(for device: BluetoothDeviceItem) {
         let addr = device.address
         guard addr != "—", !busyDeviceIDs.contains(addr) else { return }
         busyDeviceIDs.insert(addr)
         let shouldConnect = !device.isConnected
+        if !shouldConnect { stopNearbyDiscovery() }
+        let normalizedTarget = addr.replacingOccurrences(of: "-", with: ":").uppercased()
+        let hyphenAddr = normalizedTarget.replacingOccurrences(of: ":", with: "-").lowercased()
 
-        Task.detached(priority: .userInitiated) {
-            if let btDevice = IOBluetoothDevice(addressString: addr) {
+        // 1. Вызываем IOBluetoothDevice в главном RunLoop (обязательно для CoreBluetooth/IOBluetooth)
+        let paired = (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice]) ?? []
+        let matchedDevice = paired.first(where: {
+            ($0.addressString ?? "").replacingOccurrences(of: "-", with: ":").uppercased() == normalizedTarget
+        }) ?? IOBluetoothDevice(addressString: normalizedTarget) ?? IOBluetoothDevice(addressString: hyphenAddr)
+
+        if let btDevice = matchedDevice {
+            DispatchQueue.global(qos: .userInitiated).async {
                 if shouldConnect {
-                    _ = btDevice.openConnection()
+                    _ = btDevice.openConnection(nil, withPageTimeout: 5000, authenticationRequired: false)
                 } else {
                     _ = btDevice.closeConnection()
                 }
             }
-            try? await Task.sleep(nanoseconds: 700_000_000)
+        }
+
+        // 2. Дополнительно используем blueutil (если установлен в Homebrew), т.к. на macOS 14/15 он обходит ограничения IOBluetooth
+        Task.detached(priority: .userInitiated) {
+            let blueutilPaths = ["/opt/homebrew/bin/blueutil", "/usr/local/bin/blueutil"]
+            if let cli = blueutilPaths.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) {
+                let flag = shouldConnect ? "--connect" : "--disconnect"
+                _ = Self.run("\(cli) \(flag) \(hyphenAddr) 2>/dev/null")
+            }
+            try? await Task.sleep(nanoseconds: 900_000_000)
             await MainActor.run { [weak self] in
                 self?.busyDeviceIDs.remove(addr)
                 self?.refresh()
@@ -737,4 +1069,31 @@ final class BluetoothViewModel: ObservableObject {
         }
     }
 
+}
+
+
+extension BluetoothViewModel: IOBluetoothDeviceInquiryDelegate {
+    nonisolated func deviceInquiryDeviceFound(_ sender: IOBluetoothDeviceInquiry!, device: IOBluetoothDevice!) {
+        guard let device else { return }
+        let rawName = (device.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !rawName.isEmpty else { return }
+        let addr = (device.addressString ?? "").replacingOccurrences(of: "-", with: ":").uppercased()
+        guard !addr.isEmpty else { return }
+        let rssiVal = Int(device.rawRSSI())
+        let (icon, typeLabel) = Self.classifyByNameAndType(name: rawName, major: device.deviceClassMajor, minor: device.deviceClassMinor, minorTypeString: nil)
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let alreadyMine = self.devices.contains(where: { $0.address.replacingOccurrences(of: "-", with: ":").uppercased() == addr }) || self.cachedAccessories[addr] != nil
+            guard !alreadyMine else { return }
+            let item = BluetoothDeviceItem(id: addr, name: rawName, address: addr, isConnected: false, systemIconName: icon, deviceType: typeLabel, batteryLevel: nil, rssi: (rssiVal != 0 && rssiVal != 127) ? rssiVal : nil, firmwareVersion: nil, vendorProductIDs: nil)
+            if let idx = self.nearbyDevices.firstIndex(where: { $0.address == addr }) { self.nearbyDevices[idx] = item }
+            else { self.nearbyDevices.append(item) }
+        }
+    }
+    nonisolated func deviceInquiryDeviceNameUpdated(_ sender: IOBluetoothDeviceInquiry!, device: IOBluetoothDevice!, devicesRemaining: UInt32) {
+        deviceInquiryDeviceFound(sender, device: device)
+    }
+    nonisolated func deviceInquiryComplete(_ sender: IOBluetoothDeviceInquiry!, error: IOReturn, aborted: Bool) {
+        Task { @MainActor [weak self] in self?.isScanningNearby = false }
+    }
 }

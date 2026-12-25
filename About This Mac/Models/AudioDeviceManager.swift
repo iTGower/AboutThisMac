@@ -560,7 +560,60 @@ AudioObjectSetPropertyData(id, &chAddr, 0, nil, size, &vol)
     private func getDeviceName(_ id: AudioObjectID) -> String {
         var addr = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyDeviceNameCFString, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
         var name: Unmanaged<CFString>?; var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
-        return (AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &name) == noErr ? name?.takeRetainedValue() as String? : nil) ?? "Unknown Device"
+        let rawName = (AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &name) == noErr ? name?.takeRetainedValue() as String? : nil) ?? "Unknown Device"
+
+        if rawName.lowercased().contains("unknown usb audio") {
+            var modelAddr = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyModelUID, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+            var modelCF: Unmanaged<CFString>?
+            var modelSize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+            let modelUID = (AudioObjectGetPropertyData(id, &modelAddr, 0, nil, &modelSize, &modelCF) == noErr ? modelCF?.takeRetainedValue() as String? : nil) ?? ""
+
+            if modelUID.contains("VendorID_1133") || modelUID.lowercased().contains("046d") {
+                if modelUID.contains("ProductID_2085") || modelUID.contains("0825") { return "Logitech Webcam C270" }
+                if modelUID.contains("ProductID_2086") || modelUID.contains("0826") { return "Logitech HD Webcam C525" }
+                if modelUID.contains("ProductID_2075") || modelUID.contains("081b") { return "Logitech Webcam C310" }
+                if modelUID.contains("ProductID_2093") || modelUID.contains("ProductID_2194") || modelUID.contains("082d") || modelUID.contains("0892") {
+                    return "Logitech HD Pro Webcam C920"
+                }
+                if modelUID.contains("ProductID_2140") || modelUID.contains("085c") { return "Logitech C922 Pro Stream Webcam" }
+                if modelUID.contains("ProductID_2142") || modelUID.contains("085e") { return "Logitech BRIO 4K" }
+                return "Logitech USB Webcam"
+            }
+
+            if let ioName = resolveConnectedUSBWebcamName() {
+                return ioName
+            }
+        }
+        return rawName
+    }
+
+    private func resolveConnectedUSBWebcamName() -> String? {
+        guard let matching = IOServiceMatching("IOUSBHostDevice") else { return nil }
+        var iterator: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, matching, &iterator) == KERN_SUCCESS else { return nil }
+        defer { IOObjectRelease(iterator) }
+
+        var service = IOIteratorNext(iterator)
+        while service != 0 {
+            defer { IOObjectRelease(service); service = IOIteratorNext(iterator) }
+            if let vidNum = IORegistryEntryCreateCFProperty(service, "idVendor" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? NSNumber,
+               let pidNum = IORegistryEntryCreateCFProperty(service, "idProduct" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? NSNumber {
+                let vid = vidNum.intValue
+                let pid = pidNum.intValue
+                if vid == 0x046D && (pid & 0xFF00) == 0x0800 {
+                    switch pid {
+                    case 0x0825: return "Logitech Webcam C270"
+                    case 0x0826: return "Logitech HD Webcam C525"
+                    case 0x081B: return "Logitech Webcam C310"
+                    case 0x082D, 0x0892: return "Logitech HD Pro Webcam C920"
+                    case 0x085C: return "Logitech C922 Pro Stream Webcam"
+                    case 0x085E: return "Logitech BRIO 4K"
+                    default: return "Logitech Webcam (\(String(format: "%04X", pid)))"
+                    }
+                }
+            }
+        }
+        return nil
     }
     
     private func getDeviceTransportType(_ id: AudioObjectID) -> String {

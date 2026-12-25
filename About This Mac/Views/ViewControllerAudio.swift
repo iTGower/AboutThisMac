@@ -676,7 +676,9 @@ extension AudioView {
         if lowercased.contains("vg32") || lowercased.contains("display") || lowercased.contains("monitor") {
             return "DisplayPort"
         }
-        if lowercased.contains("tv") || lowercased.contains("lg") || lowercased.contains("toshiba") || lowercased.contains("hdmi") {
+        if lowercased.contains("tv") || lowercased.contains("lg") || lowercased.contains("toshiba") || lowercased.contains("hdmi") ||
+            lowercased.contains("line out") || lowercased.contains("линейный выход") ||
+            lowercased.contains("digital out") || lowercased.contains("цифровой выход") {
             return "HDMI"
         }
         if lowercased.contains("bluetooth") || lowercased.contains("hoco") || lowercased.contains("w35") ||
@@ -690,6 +692,7 @@ extension AudioView {
     private func parseManufacturer(for name: String) -> String {
         let lowercased = name.lowercased()
         
+        if lowercased.contains("logitech") { return "Logitech" }
         if lowercased.contains("iriun") { return "Iriun" }
         if lowercased.contains("внешние наушники") || lowercased.contains("внешний микрофон") ||
             lowercased.contains("external headphones") || lowercased.contains("external microphone") ||

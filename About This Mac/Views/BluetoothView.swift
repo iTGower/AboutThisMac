@@ -159,17 +159,25 @@ struct BluetoothView: View {
         if let servicesMask = viewModel.controllerInfo.servicesMask, !servicesMask.isEmpty {
             controllerDetailRow(label: NSLocalizedString("bluetooth.services_mask", value: "Маска служб", comment: ""), value: servicesMask, monospaced: true)
         }
+        if let discoverable = viewModel.controllerInfo.discoverable, !discoverable.isEmpty {
+            controllerDetailRow(label: NSLocalizedString("bluetooth.discoverable", value: "Видимость", comment: ""), value: discoverable)
+        }
+        if let lmpSub = viewModel.controllerInfo.lmpSubversion, !lmpSub.isEmpty {
+            controllerDetailRow(label: NSLocalizedString("bluetooth.lmp_subversion", value: "Ревизия LMP", comment: ""), value: lmpSub, monospaced: true)
+        }
+        if let autoSeek = viewModel.controllerInfo.autoSeek, !autoSeek.isEmpty {
+            controllerDetailRow(label: NSLocalizedString("bluetooth.auto_seek", value: "Автопоиск", comment: ""), value: autoSeek)
+        }
+        if let wake = viewModel.controllerInfo.wakeSupported, !wake.isEmpty {
+            controllerDetailRow(label: NSLocalizedString("bluetooth.wake_supported", value: "Пробуждение", comment: ""), value: wake)
+        }
         if let services = viewModel.controllerInfo.services, !services.isEmpty {
             HStack(alignment: .top, spacing: 24) {
                 Text(NSLocalizedString("bluetooth.services", value: "Службы", comment: ""))
                     .font(.system(size: 12)).foregroundColor(.secondary)
                     .fixedSize(horizontal: true, vertical: false)
                 Spacer(minLength: 16)
-                Text(services)
-                    .font(.system(size: 12, weight: .medium)).foregroundColor(.primary.opacity(0.85))
-                    .multilineTextAlignment(.trailing)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
+                BluetoothServicesBadgesView(servicesString: services)
             }
         }
 
@@ -579,6 +587,55 @@ private struct BluetoothHiddenMACRow: View {
                 }
             }
             Spacer()
+        }
+    }
+}
+
+private struct BluetoothServicesBadgesView: View {
+    let servicesString: String
+
+    private var profiles: [String] {
+        servicesString.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    }
+
+    var body: some View {
+        let items = profiles
+        VStack(alignment: .trailing, spacing: 4) {
+            ForEach(0..<((items.count + 4) / 5), id: \.self) { rowIndex in
+                let start = rowIndex * 5
+                let end = min(start + 5, items.count)
+                HStack(spacing: 4) {
+                    ForEach(items[start..<end], id: \.self) { profile in
+                        Text(profile)
+                            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                            .foregroundColor(.primary.opacity(0.85))
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.primary.opacity(0.06)))
+                            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).stroke(Color.primary.opacity(0.08), lineWidth: 0.5))
+                            .help(Self.tooltip(for: profile))
+                    }
+                }
+            }
+        }
+    }
+
+    private static func tooltip(for profile: String) -> String {
+        switch profile.uppercased() {
+        case "HFP": return NSLocalizedString("bluetooth.tip.hfp", value: "HFP (Hands-Free Profile) — громкая связь, микрофон гарнитуры и управление вызовами", comment: "")
+        case "AVRCP": return NSLocalizedString("bluetooth.tip.avrcp", value: "AVRCP (Audio/Video Remote Control Profile) — управление воспроизведением (пауза, треки, громкость)", comment: "")
+        case "A2DP": return NSLocalizedString("bluetooth.tip.a2dp", value: "A2DP (Advanced Audio Distribution Profile) — передача стереозвука высокого качества", comment: "")
+        case "HID": return NSLocalizedString("bluetooth.tip.hid", value: "HID (Human Interface Device) — подключение клавиатур, мышей, трекпадов и геймпадов", comment: "")
+        case "LEA": return NSLocalizedString("bluetooth.tip.lea", value: "LEA (LE Audio) — энергоэффективная передача звука по Bluetooth Low Energy", comment: "")
+        case "AACP": return NSLocalizedString("bluetooth.tip.aacp", value: "AACP (Apple Accessory Control Protocol) — протокол Apple для AirPods и аксессуаров", comment: "")
+        case "GATT": return NSLocalizedString("bluetooth.tip.gatt", value: "GATT (Generic Attribute Profile) — обмен данными и телеметрией с устройствами Bluetooth LE", comment: "")
+        case "SERIALPORT", "SPP": return NSLocalizedString("bluetooth.tip.spp", value: "SerialPort / SPP — эмуляция последовательного COM-порта для передачи данных", comment: "")
+        case "SCO": return NSLocalizedString("bluetooth.tip.sco", value: "SCO (Synchronous Connection-Oriented) — синхронный голосовой канал для звонков", comment: "")
+        case "BRAILLE": return NSLocalizedString("bluetooth.tip.braille", value: "Braille — поддержка тактильных дисплеев Брайля для универсального доступа", comment: "")
+        case "PAN": return NSLocalizedString("bluetooth.tip.pan", value: "PAN (Personal Area Networking) — передача сетевого трафика и режим модема", comment: "")
+        case "MAP": return NSLocalizedString("bluetooth.tip.map", value: "MAP (Message Access Profile) — синхронизация сообщений и уведомлений", comment: "")
+        case "PBAP": return NSLocalizedString("bluetooth.tip.pbap", value: "PBAP (Phone Book Access Profile) — доступ к контактам и журналу вызовов", comment: "")
+        case "OPP": return NSLocalizedString("bluetooth.tip.opp", value: "OPP (Object Push Profile) — передача файлов и визитных карточек", comment: "")
+        default: return String(format: NSLocalizedString("bluetooth.tip.default", value: "Профиль Bluetooth: %@", comment: ""), profile)
         }
     }
 }

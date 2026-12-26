@@ -90,6 +90,10 @@ struct BluetoothControllerInfo {
     var vendorProductIDs: String? = nil
     var services: String? = nil
     var servicesMask: String? = nil
+    var discoverable: String? = nil
+    var lmpSubversion: String? = nil
+    var autoSeek: String? = nil
+    var wakeSupported: String? = nil
     var state: String? = nil
 }
 
@@ -106,6 +110,10 @@ struct BluetoothDeviceItem: Identifiable, Codable {
     var vendorProductIDs: String? = nil
     var services: String? = nil
     var servicesMask: String? = nil
+    var discoverable: String? = nil
+    var lmpSubversion: String? = nil
+    var autoSeek: String? = nil
+    var wakeSupported: String? = nil
 }
 
 @MainActor
@@ -516,6 +524,46 @@ final class BluetoothViewModel: NSObject, ObservableObject {
                 let product = props["controller_productID"] as? String ?? ""
                 if !vendor.isEmpty && !product.isEmpty {
                     info.vendorProductIDs = formatCleanHexIDs(vendor + ":" + product)
+                }
+
+                if let disc = props["controller_discoverable"] as? String,
+                   !invalidValues.contains(disc.lowercased().trimmingCharacters(in: .whitespaces)) {
+                    let dLower = disc.lowercased()
+                    if dLower.contains("on") || dLower.contains("yes") || dLower.contains("вкл") {
+                        info.discoverable = NSLocalizedString("bluetooth.on", value: "Включён", comment: "")
+                    } else if dLower.contains("off") || dLower.contains("no") || dLower.contains("выкл") {
+                        info.discoverable = NSLocalizedString("bluetooth.off", value: "Выключен", comment: "")
+                    } else {
+                        info.discoverable = disc
+                    }
+                }
+                if let lmpSub = (props["controller_lmp_subversion"] ?? props["controller_lmpSubversion"]) as? String,
+                   !invalidValues.contains(lmpSub.lowercased().trimmingCharacters(in: .whitespaces)) {
+                    info.lmpSubversion = lmpSub
+                }
+                let seekKbd = (props["controller_autoSeekKeyboard"] as? String ?? "").lowercased()
+                let seekPtr = (props["controller_autoSeekPointing"] as? String ?? "").lowercased()
+                let kbdOn = seekKbd.contains("on") || seekKbd.contains("yes") || seekKbd.contains("вкл")
+                let ptrOn = seekPtr.contains("on") || seekPtr.contains("yes") || seekPtr.contains("вкл")
+                if !seekKbd.isEmpty || !seekPtr.isEmpty {
+                    var parts: [String] = []
+                    if kbdOn { parts.append(NSLocalizedString("bluetooth.seek_keyboard", value: "Клавиатура", comment: "")) }
+                    if ptrOn { parts.append(NSLocalizedString("bluetooth.seek_pointing", value: "Мышь / Трекпад", comment: "")) }
+                    info.autoSeek = parts.isEmpty
+                        ? NSLocalizedString("bluetooth.off", value: "Выключен", comment: "")
+                        : parts.joined(separator: ", ")
+                }
+
+                if let wake = (props["controller_wakeSupported"] ?? props["controller_supportsWake"]) as? String,
+                   !invalidValues.contains(wake.lowercased().trimmingCharacters(in: .whitespaces)) {
+                    let wLower = wake.lowercased()
+                    if wLower.contains("yes") || wLower.contains("on") || wLower.contains("true") || wLower.contains("да") {
+                        info.wakeSupported = NSLocalizedString("common.yes", value: "Да", comment: "")
+                    } else if wLower.contains("no") || wLower.contains("off") || wLower.contains("false") || wLower.contains("нет") {
+                        info.wakeSupported = NSLocalizedString("common.no", value: "Нет", comment: "")
+                    } else {
+                        info.wakeSupported = wake
+                    }
                 }
 
                 let rawServices = (props["controller_supportedServices"] ?? props["controller_services"])

@@ -22,6 +22,8 @@
 	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Access to System Events is required to toggle Bluetooth power state.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Access to Bluetooth is required to display connected devices.
 </string>

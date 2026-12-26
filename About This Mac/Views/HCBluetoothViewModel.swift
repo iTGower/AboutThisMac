@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import AppKit
 @preconcurrency import IOBluetooth
 import IOKit
 import Combine
@@ -108,6 +109,10 @@ final class BluetoothViewModel: NSObject, ObservableObject {
     @Published var isPoweredOn: Bool = false
     @Published var hasHardware: Bool = true
     @Published var isLoading: Bool = false
+    @Published var isTogglingPower: Bool = false
+    private var lastManualToggleDate: Date = .distantPast
+    private var nearbyRescanWorkItem: DispatchWorkItem?
+    private var shouldAutoScanNearby: Bool = false
     @Published var controllerAddress: String = "—"
     @Published var controllerInfo = BluetoothControllerInfo()
     @Published var devices: [BluetoothDeviceItem] = []
@@ -176,7 +181,6 @@ final class BluetoothViewModel: NSObject, ObservableObject {
         // 1. Уведомления о включении/выключении контроллера и изменении статуса Bluetooth в macOS
         let dnc = DistributedNotificationCenter.default()
         for name in [
-            "com.apple.bluetooth.status",
             "IOBluetoothHostControllerPoweredOnNotification",
             "IOBluetoothHostControllerPoweredOffNotification"
         ] {
@@ -394,7 +398,7 @@ final class BluetoothViewModel: NSObject, ObservableObject {
             await MainActor.run {
                 self.hasHardware = hardwareDetected
                 self.controllerInfo = parsed.controllerInfo
-                self.isPoweredOn = finalPowered
+                if Date().timeIntervalSince(self.lastManualToggleDate) >= 2.5 && self.isPoweredOn != finalPowered { self.isPoweredOn = finalPowered }
                 self.controllerAddress = finalAddress
                 var mergedWithCache = finalSortedDevices
                 for dev in finalSortedDevices {
@@ -423,7 +427,12 @@ final class BluetoothViewModel: NSObject, ObservableObject {
                 self.nearbyDevices.removeAll { knownAddrs.contains($0.address.replacingOccurrences(of: "-", with: ":").uppercased()) }
                 self.persistSavedAccessories()
                 self.registerDisconnectWatchers(for: self.devices)
-                if !self.isPoweredOn { self.stopNearbyDiscovery(); self.nearbyDevices = [] }
+                if !self.isPoweredOn {
+                    self.stopNearbyDiscovery()
+                    self.nearbyDevices = []
+                } else if !self.isScanningNearby && self.nearbyRescanWorkItem == nil && self.busyDeviceIDs.isEmpty {
+                    self.startNearbyDiscovery()
+                }
                 self.isLoading = false
                 self.checkLowBatteryNotifications()
             }
@@ -856,17 +865,54 @@ final class BluetoothViewModel: NSObject, ObservableObject {
     }
 
     func setPower(_ enabled: Bool) {
-        isPoweredOn = enabled
+        guard !isTogglingPower else { return }
+        refreshTask?.cancel(); hotPlugWorkItem?.cancel(); stopNearbyDiscovery()
+        lastManualToggleDate = Date(); isTogglingPower = true; isPoweredOn = enabled
+        let targetVal: Int32 = enabled ? 1 : 0
+        if let h = dlopen("/System/Library/Frameworks/IOBluetooth.framework/IOBluetooth", RTLD_NOW),
+           let s = dlsym(h, "IOBluetoothPreferenceSetControllerPowerState") {
+            unsafeBitCast(s, to: (@convention(c) (Int32) -> Void).self)(targetVal)
+        }
         Task.detached(priority: .userInitiated) {
-            if let handle = dlopen("/System/Library/Frameworks/IOBluetooth.framework/IOBluetooth", RTLD_NOW),
-               let sym = dlsym(handle, "IOBluetoothPreferenceSetControllerPowerState") {
-                typealias SetPowerFn = @convention(c) (Int32) -> Void
-                let fn = unsafeBitCast(sym, to: SetPowerFn.self)
-                fn(enabled ? 1 : 0)
+            if let cli = ["/opt/homebrew/bin/blueutil", "/usr/local/bin/blueutil"].first(where: { FileManager.default.isExecutableFile(atPath: $0) }) {
+                _ = Self.run("\(cli) --power \(targetVal) 2>/dev/null")
             }
-            try? await Task.sleep(nanoseconds: 900_000_000)
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            var currentOn = (IOBluetoothHostController.default()?.powerState == kBluetoothHCIPowerStateON)
+            if currentOn != enabled {
+                let st = enabled ? 1 : 0
+                let sc = """
+                tell application "System Events" to tell process "ControlCenter"
+                    try
+                        set m to first menu bar item of menu bar 1 whose description contains "Bluetooth"
+                        click m
+                        delay 0.25
+                        set t to first checkbox of window 1
+                        if (value of t as integer) is not \(st) then click t
+                        delay 0.15
+                        key code 53
+                    end try
+                end tell
+                """
+                let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript"); p.arguments = ["-e", sc]
+                p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
+                try? p.run(); p.waitUntilExit()
+            }
+            for _ in 0..<20 {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                currentOn = (IOBluetoothHostController.default()?.powerState == kBluetoothHCIPowerStateON)
+                if currentOn == enabled { break }
+            }
             await MainActor.run { [weak self] in
-                self?.refresh()
+                guard let self else { return }
+                self.lastManualToggleDate = Date()
+                if self.isPoweredOn != currentOn { self.isPoweredOn = currentOn }
+                self.isTogglingPower = false
+                if currentOn != enabled, let url = URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings") {
+                    NSWorkspace.shared.open(url)
+                } else {
+                    self.scheduleHotPlugRefresh(delay: 0.6)
+                }
             }
         }
     }
@@ -874,29 +920,50 @@ final class BluetoothViewModel: NSObject, ObservableObject {
 
 
     func startNearbyDiscovery() {
-        guard hasHardware, isPoweredOn else {
-            stopNearbyDiscovery()
-            nearbyDevices = []
+        guard hasHardware, isPoweredOn, busyDeviceIDs.isEmpty else {
+            if !isPoweredOn { stopNearbyDiscovery(); nearbyDevices = [] }
             return
         }
-        stopNearbyDiscovery()
+        nearbyRescanWorkItem?.cancel()
+        nearbyRescanWorkItem = nil
+        shouldAutoScanNearby = true
+        if let existing = deviceInquiry {
+            existing.stop(); existing.delegate = nil; deviceInquiry = nil
+        }
         isScanningNearby = true
         let inquiry = IOBluetoothDeviceInquiry(delegate: self)
-        inquiry?.inquiryLength = 10
+        inquiry?.inquiryLength = 6
         inquiry?.updateNewDeviceNames = false
         deviceInquiry = inquiry
         if (inquiry?.start() ?? kIOReturnError) != kIOReturnSuccess {
             isScanningNearby = false
+            scheduleNextNearbyScan(delay: 15.0)
         }
     }
 
     func stopNearbyDiscovery() {
+        shouldAutoScanNearby = false
+        nearbyRescanWorkItem?.cancel()
+        nearbyRescanWorkItem = nil
         if let inquiry = deviceInquiry {
-            inquiry.stop()
-            inquiry.delegate = nil
-            deviceInquiry = nil
+            inquiry.stop(); inquiry.delegate = nil; deviceInquiry = nil
         }
         isScanningNearby = false
+    }
+
+    fileprivate func scheduleNextNearbyScan(delay: TimeInterval = 15.0) {
+        nearbyRescanWorkItem?.cancel()
+        guard shouldAutoScanNearby, hasHardware, isPoweredOn else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.shouldAutoScanNearby, self.hasHardware, self.isPoweredOn else { return }
+            if NSApp.isActive && self.busyDeviceIDs.isEmpty && !self.isTogglingPower {
+                self.startNearbyDiscovery()
+            } else {
+                self.scheduleNextNearbyScan(delay: 10.0)
+            }
+        }
+        nearbyRescanWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     func pairAndConnectNearbyDevice(_ device: BluetoothDeviceItem) {
@@ -1094,6 +1161,12 @@ extension BluetoothViewModel: IOBluetoothDeviceInquiryDelegate {
         deviceInquiryDeviceFound(sender, device: device)
     }
     nonisolated func deviceInquiryComplete(_ sender: IOBluetoothDeviceInquiry!, error: IOReturn, aborted: Bool) {
-        Task { @MainActor [weak self] in self?.isScanningNearby = false }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.isScanningNearby = false
+            if !aborted && self.shouldAutoScanNearby && self.isPoweredOn {
+                self.scheduleNextNearbyScan(delay: 15.0)
+            }
+        }
     }
 }

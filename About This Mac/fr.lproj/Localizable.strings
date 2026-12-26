@@ -436,3 +436,5 @@ Anchor Apple & Opus";
 "bluetooth.nearby_devices" = "Appareils à proximité";
 "bluetooth.scanning" = "Recherche d’appareils à proximité...";
 "bluetooth.no_nearby" = "Aucun appareil détecté à proximité";
+"bluetooth.services" = "Services";
+"bluetooth.services_mask" = "Masque des services";

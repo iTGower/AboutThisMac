@@ -88,6 +88,8 @@ struct BluetoothControllerInfo {
     var bluetoothVersion: String? = nil
     var firmwareVersion: String? = nil
     var vendorProductIDs: String? = nil
+    var services: String? = nil
+    var servicesMask: String? = nil
     var state: String? = nil
 }
 
@@ -102,6 +104,8 @@ struct BluetoothDeviceItem: Identifiable, Codable {
     let rssi: Int?
     var firmwareVersion: String? = nil
     var vendorProductIDs: String? = nil
+    var services: String? = nil
+    var servicesMask: String? = nil
 }
 
 @MainActor
@@ -512,6 +516,26 @@ final class BluetoothViewModel: NSObject, ObservableObject {
                 let product = props["controller_productID"] as? String ?? ""
                 if !vendor.isEmpty && !product.isEmpty {
                     info.vendorProductIDs = formatCleanHexIDs(vendor + ":" + product)
+                }
+
+                let rawServices = (props["controller_supportedServices"] ?? props["controller_services"])
+                if let servicesArray = rawServices as? [String], !servicesArray.isEmpty {
+                    info.services = servicesArray.joined(separator: ", ")
+                } else if let servicesStr = rawServices as? String,
+                          !invalidValues.contains(servicesStr.lowercased().trimmingCharacters(in: .whitespaces)) {
+                    var cleaned = servicesStr.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if let start = cleaned.firstIndex(of: "<"), let end = cleaned.lastIndex(of: ">"), start < end {
+                        let prefix = String(cleaned[..<start]).trimmingCharacters(in: .whitespaces)
+                        let hexPart = prefix.lowercased().hasPrefix("0x") ? String(prefix.dropFirst(2)) : prefix
+                        if let maskVal = UInt32(hexPart, radix: 16) {
+                            let hi = (maskVal >> 16) & 0xFFFF
+                            let lo = maskVal & 0xFFFF
+                            info.servicesMask = String(format: "%04X:%04X", hi, lo)
+                        }
+                        cleaned = String(cleaned[cleaned.index(after: start)..<end]).trimmingCharacters(in: .whitespaces)
+                    }
+                    let tokens = cleaned.components(separatedBy: CharacterSet(charactersIn: ", ")).filter { !$0.isEmpty }
+                    info.services = tokens.isEmpty ? cleaned : tokens.joined(separator: ", ")
                 }
             }
             

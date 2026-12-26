@@ -27,7 +27,12 @@ class InitGlobVar {
 
     // ioreg Dir perl script and pci ids and names files
     static let whichLocation = "/usr/bin/which"
-    static let curlLocation: String = run(whichLocation + " curl  | /usr/bin/tr -d '\n'")
+    static let curlLocation: String = {
+        for path in ["/usr/bin/curl", "/opt/homebrew/bin/curl", "/usr/local/bin/curl"] {
+            if FileManager.default.isExecutableFile(atPath: path) { return path }
+        }
+        return "/usr/bin/curl"
+    }()
 
     // Files with Overview, Displays and Storage detailed Datas
     static let hwFilePath = athDirectory + "/hw.txt"

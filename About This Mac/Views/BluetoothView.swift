@@ -159,9 +159,6 @@ struct BluetoothView: View {
         if let servicesMask = viewModel.controllerInfo.servicesMask, !servicesMask.isEmpty {
             controllerDetailRow(label: NSLocalizedString("bluetooth.services_mask", value: "Маска служб", comment: ""), value: servicesMask, monospaced: true)
         }
-        if let discoverable = viewModel.controllerInfo.discoverable, !discoverable.isEmpty {
-            controllerDetailRow(label: NSLocalizedString("bluetooth.discoverable", value: "Видимость", comment: ""), value: discoverable)
-        }
         if let lmpSub = viewModel.controllerInfo.lmpSubversion, !lmpSub.isEmpty {
             controllerDetailRow(label: NSLocalizedString("bluetooth.lmp_subversion", value: "Ревизия LMP", comment: ""), value: lmpSub, monospaced: true)
         }

@@ -22,18 +22,27 @@ final class Tooltips: @unchecked Sendable {
         osVersiontoolTip
     }
 
+    private var isFetchingMacModelTip = false
+
     var macModeltoolTip: String {
         macModelTooltipLock.lock()
-        defer { macModelTooltipLock.unlock() }
-
         if let cached = _macModeltoolTip {
+            macModelTooltipLock.unlock()
             return cached
         }
-
-        let pciData = run("system_profiler SPPCIDataType 2>/dev/null | grep \":$\" | sed 's/://g'")
-        let computed = HCMacModel.shared.macName + " - " + HCMacModel.shared.getModelIdentifier() + "\n" + pciData
-        _macModeltoolTip = computed
-        return computed
+        let baseTitle = HCMacModel.shared.macName + " - " + HCMacModel.shared.getModelIdentifier()
+        if !isFetchingMacModelTip {
+            isFetchingMacModelTip = true
+            DispatchQueue.global(qos: .utility).async { [weak self] in
+                let pciData = run("system_profiler SPPCIDataType 2>/dev/null | grep \":$\" | sed 's/://g'")
+                let full = pciData.isEmpty ? baseTitle : (baseTitle + "\n" + pciData)
+                self?.macModelTooltipLock.lock()
+                self?._macModeltoolTip = full
+                self?.macModelTooltipLock.unlock()
+            }
+        }
+        macModelTooltipLock.unlock()
+        return baseTitle
     }
 
     var cputoolTip: String {

@@ -81,7 +81,6 @@ class CreateDataFiles {
             "system_profiler SPMemoryDataType 2>/dev/null | grep -v \"^Memory:$\" > \"\(InitGlobVar.sysmemFilePath)\"",
             "diskutil info / 2>/dev/null > \"\(InitGlobVar.bootvolnameFilePath)\"",
             "diskutil list / 2>/dev/null > \"\(InitGlobVar.bootvollistFilePath)\"",
-            "system_profiler SPStorageDataType 2>/dev/null > \"\(InitGlobVar.storagedataFilePath)\"",
         ]
 
         // Execute all commands concurrently
@@ -97,5 +96,8 @@ class CreateDataFiles {
         group.wait()
         print("Data files created")
         dataFilesState.set(true)
+        DispatchQueue.global(qos: .utility).async {
+            _ = run("system_profiler SPStorageDataType 2>/dev/null > \"\(InitGlobVar.storagedataFilePath)\"")
+        }
     }
 }

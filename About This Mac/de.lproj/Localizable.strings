@@ -444,7 +444,6 @@ Anchor Apple & Opus";
 "bluetooth.no_nearby" = "Keine Geräte in der Nähe gefunden";
 "bluetooth.services" = "Dienste";
 "bluetooth.services_mask" = "Dienstmaske";
-"bluetooth.discoverable" = "Sichtbar";
 "bluetooth.lmp_subversion" = "LMP-Unterversion";
 "bluetooth.auto_seek" = "Automatische Suche";
 "bluetooth.seek_keyboard" = "Tastatur";

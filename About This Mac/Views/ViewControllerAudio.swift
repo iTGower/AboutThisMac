@@ -223,6 +223,11 @@ extension AudioView {
     private func formatSampleRate(_ r: Double) -> String { guard r > 0 else { return "—" }; let k = r / 1000.0; return k.truncatingRemainder(dividingBy: 1) == 0 ? "\(Int(k)) kHz" : String(format: "%.1f kHz", k) }
 
     private func localizeDeviceName(_ name: String) -> String {
+        let name = name.replacingOccurrences(
+            of: "\\s*\\(0x[0-9a-fA-F]+\\)",
+            with: "",
+            options: .regularExpression
+        ).trimmingCharacters(in: .whitespaces)
         let lower = name.lowercased()
         
         if lower == "airplay" {
@@ -669,14 +674,16 @@ extension AudioView {
             lowercased.contains("external headphones") || lowercased.contains("external microphone") {
             return "Jack"
         }
-        if lowercased.contains("built-in") || lowercased.contains("динамики") || lowercased.contains("встроенный") ||
+        if lowercased.contains("realtek") || lowercased.contains("alc") || lowercased.contains("nmxaudio") ||
+            lowercased.contains("built-in") || lowercased.contains("динамики") || lowercased.contains("встроенный") ||
             lowercased.contains("микрофон") || lowercased.contains("speakers") || lowercased.contains("microphone") {
             return "Built-in"
         }
         if lowercased.contains("vg32") || lowercased.contains("display") || lowercased.contains("monitor") {
             return "DisplayPort"
         }
-        if lowercased.contains("tv") || lowercased.contains("lg") || lowercased.contains("toshiba") || lowercased.contains("hdmi") ||
+        if lowercased.contains("nvidia") || lowercased.contains("hdmi/dp") ||
+            lowercased.contains("tv") || lowercased.contains("lg") || lowercased.contains("toshiba") || lowercased.contains("hdmi") ||
             lowercased.contains("line out") || lowercased.contains("линейный выход") ||
             lowercased.contains("digital out") || lowercased.contains("цифровой выход") {
             return "HDMI"
@@ -719,6 +726,10 @@ extension AudioView {
         if lowercased.contains("bose") { return "BOSE" }
         if lowercased.contains("logitech") || lowercased.contains("c920") { return "Logitech" }
         
+        if lowercased.contains("realtek") || lowercased.contains("alc") || lowercased.contains("nvidia") || lowercased.contains("nmxaudio") {
+            return "NMXAudio"
+        }
+
         return NSLocalizedString("unknown", comment: "Unknown manufacturer")
     }
 }

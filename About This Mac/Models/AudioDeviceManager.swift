@@ -435,7 +435,18 @@ class AudioDeviceManager: ObservableObject {
                 }
             }
         }
-        outputDevices = outs; inputDevices = ins
+        func disambiguate(_ list: [AudioDevice]) -> [AudioDevice] {
+            var counts: [String: Int] = [:]
+            for d in list { counts[d.name, default: 0] += 1 }
+            var seen: [String: Int] = [:]
+            return list.map { d in
+                guard (counts[d.name] ?? 0) > 1 else { return d }
+                let idx = (seen[d.name] ?? 0) + 1
+                seen[d.name] = idx
+                return AudioDevice(id: d.id, dataSourceID: d.dataSourceID, name: "\(d.name) #\(idx)", isInput: d.isInput, isOutput: d.isOutput, transportType: d.transportType)
+            }
+        }
+        outputDevices = disambiguate(outs); inputDevices = disambiguate(ins)
     }
     
     func updateActiveDeviceFromSystem() {
@@ -584,7 +595,12 @@ AudioObjectSetPropertyData(id, &chAddr, 0, nil, size, &vol)
                 return ioName
             }
         }
-        return rawName
+        let cleanedName = rawName.replacingOccurrences(
+            of: "\\s*\\(0x[0-9a-fA-F]+\\)",
+            with: "",
+            options: .regularExpression
+        ).trimmingCharacters(in: .whitespaces)
+        return cleanedName.isEmpty ? rawName : cleanedName
     }
 
     private func resolveConnectedUSBWebcamName() -> String? {
@@ -617,6 +633,10 @@ AudioObjectSetPropertyData(id, &chAddr, 0, nil, size, &vol)
     }
     
     private func getDeviceTransportType(_ id: AudioObjectID) -> String {
+        let devNameLower = getDeviceName(id).lowercased()
+        if devNameLower.contains("realtek") || devNameLower.contains("alc1") || devNameLower.contains("alc2") || devNameLower.contains("alc8") {
+            return "Встроенный"
+        }
         var addr = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyTransportType, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
         var tr: UInt32 = 0; var size = UInt32(MemoryLayout<UInt32>.size)
         guard AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &tr) == noErr else { return "USB" }

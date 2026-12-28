@@ -161,7 +161,7 @@ struct OverviewView: View {
                     viewModel.showSystemReport()
                 }
                 .buttonStyle(.bordered)
-                .frame(minWidth: 130)
+//                .frame(minWidth: 130)
                 .help(viewModel.systemReportButtonTooltip)
                 
                 Button(NSLocalizedString("button.software_update", comment: "Software Update button")) {
@@ -169,7 +169,7 @@ struct OverviewView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
-                .frame(minWidth: 130)
+//                .frame(minWidth: 130)
                 .help(viewModel.softwareUpdateButtonTooltip)
             }
             

@@ -211,7 +211,7 @@ Anchor Apple & Opus";
 "copied" = "Copiado";
 
 /* Support Network */
-"segment.title.network" = "Neto";
+"segment.title.network" = "Red";
 "segment.tooltip.network" = "Información de las interfaces de red";
 "network.title" = "Interfaces de Red";
 "network.connected_status" = "Conectado";

@@ -32,11 +32,11 @@ struct LanguageSelectorView: View {
     
     private let languages: [LanguageItem] = [
         LanguageItem(code: "en", name: "English", flag: "🇬🇧"),
+        LanguageItem(code: "ru", name: "Русский", flag: "🇷🇺"),
+        LanguageItem(code: "es", name: "Español", flag: "🇪🇸"),
         LanguageItem(code: "fr", name: "Français", flag: "🇫🇷"),
         LanguageItem(code: "de", name: "Deutsch", flag: "🇩🇪"),
         LanguageItem(code: "it", name: "Italiano", flag: "🇮🇹"),
-        LanguageItem(code: "ru", name: "Русский", flag: "🇷🇺"),
-        LanguageItem(code: "es", name: "Español", flag: "🇪🇸"),
     ]
     
     private var hasLanguageChanged: Bool {

@@ -6,9 +6,11 @@ build/
 build_output/
 DerivedData/
 
-# macOS & Xcode user-specific files
+# macOS & Xcode user-specific files / local build output
 .DS_Store
 xcuserdata/
+*.xcresult
+*.dSYM/
 *.xcuserstate
 *.xcscmblueprint
 *.xccheckout

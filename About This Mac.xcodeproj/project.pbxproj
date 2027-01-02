@@ -263,21 +263,21 @@
 		C055B7FA2ED5D89700246967 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				A37293F030BEECA500F680C9 /* BluetoothView.swift */,
+				A39D9D10306435D300D94BFB /* ContentView.swift */,
 				A3A0189030C898DD00E47E13 /* DriveDetailsPopover.swift */,
 				A36E8F0130C8636000119FDA /* HardwareCarouselView.swift */,
+				A37293EE30BEEC6700F680C9 /* HCBluetoothViewModel.swift */,
 				A33D18DA3088D37600A78057 /* HCNetworkViewModel.swift */,
 				A3EBEFBB308924CC00C7D68D /* HCThermalViewModel.swift */,
-				A37293EE30BEEC6700F680C9 /* HCBluetoothViewModel.swift */,
-				A37293F030BEECA500F680C9 /* BluetoothView.swift */,
 				A37294F030BEEC6700F680C9 /* HCUSBViewModel.swift */,
-				A37294F230BEECA500F680C9 /* USBView.swift */,
-				A39D9D10306435D300D94BFB /* ContentView.swift */,
 				LANGSV000000000000002 /* LanguageSelectorView.swift */,
 				LANGWC000000000000002 /* LanguageSelectorWindowController.swift */,
 				A33D18DC3088D3EF00A78057 /* NetworkView.swift */,
 				A36E8EFF30C85B3B00119FDA /* StorageDriveCardView.swift */,
-				C1D8307C2AAE57E500ABD4A4 /* Tooltips.swift */,
 				A3EBEFBD308924FC00C7D68D /* ThermalView.swift */,
+				C1D8307C2AAE57E500ABD4A4 /* Tooltips.swift */,
+				A37294F230BEECA500F680C9 /* USBView.swift */,
 				115D921326D6F65500F5DF35 /* ViewController.swift */,
 				VCAUDIO0000000000000002 /* ViewControllerAudio.swift */,
 				58B988D326D7ABFE0092EC5B /* ViewControllerDisplays.swift */,
@@ -651,7 +651,7 @@
 					"$(SDKROOT)/usr/lib/swift",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.6;
-				MARKETING_VERSION = 2.7.1;
+				MARKETING_VERSION = 2.7.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.opusit.About-This-Mac";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

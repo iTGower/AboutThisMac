@@ -7,7 +7,7 @@ import AppKit
 import Cocoa
 import Darwin
 
-nonisolated(unsafe) var thisApplicationVersion = Bundle.main.infoDictionary!["CFBundleShortVersionString"] as! String
+nonisolated(unsafe) var thisApplicationVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "2.7.2"
 
 /// Define RTLD_DEFAULT for symbol lookup
 nonisolated(unsafe) let RTLD_DEFAULT = UnsafeMutableRawPointer(bitPattern: -2)

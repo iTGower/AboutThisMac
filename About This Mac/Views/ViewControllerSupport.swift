@@ -143,7 +143,7 @@ private struct SupportUpdateBanner: View {
                 Text(NSLocalizedString("support.up_to_date", value: "Установлена последняя версия", comment: ""))
                     .font(.system(size: 11)).foregroundColor(.secondary)
             }
-        case let .updateAvailable(version, downloadURL, _):
+        case let .updateAvailable(version, _, downloadURL, _):
             HStack(spacing: 8) {
                 Image(systemName: "arrow.down.circle.fill").foregroundColor(.green)
                 Text(String(format: NSLocalizedString("support.update_available", value: "Доступна версия %@", comment: ""), version))

@@ -166,10 +166,15 @@ enum SystemReportExporter {
 @MainActor
 final class UpdaterController: ObservableObject {
     static let shared = UpdaterController()
-    enum State: Equatable { case idle, checking, upToDate(String), updateAvailable(version: String, downloadURL: URL, pageURL: URL), failed(String) }
+    enum State: Equatable {
+        case idle, checking, upToDate(String)
+        case updateAvailable(version: String, notes: String, downloadURL: URL, pageURL: URL)
+        case failed(String)
+    }
     @Published var canCheckForUpdates = true
     @Published private(set) var state: State = .idle
     private let lastCheckKey = "AboutThisMac.lastUpdateCheck"
+    private let skippedVersionKey = "AboutThisMac.skippedVersion"
     private var repoAPI: URL { var c = URLComponents(); c.scheme = "https"; c.host = "api." + "github.com"; c.path = "/repos/iTGower/AboutThisMac/releases/latest"; return c.url! }
     private var releasesFallback: URL { var c = URLComponents(); c.scheme = "https"; c.host = "github.com"; c.path = "/iTGower/AboutThisMac/releases"; return c.url! }
     private var currentVersion: String { (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.0" }
@@ -184,51 +189,200 @@ final class UpdaterController: ObservableObject {
         if !silent { state = .checking }
         Task {
             do {
-                let (tag, dmgURL, pageURL) = try await fetchLatestRelease()
+                let (tag, notes, dmgURL, pageURL) = try await fetchLatestRelease()
                 UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastCheckKey)
                 let nc = Self.normalize(tag); let cur = Self.normalize(currentVersion)
-                if Self.isVersion(nc, newerThan: cur) { self.state = .updateAvailable(version: tag, downloadURL: dmgURL ?? pageURL, pageURL: pageURL) }
-                else if !silent { self.state = .upToDate(cur) }
-            } catch { if !silent { self.state = .failed(error.localizedDescription) } }
+                if Self.isVersion(nc, newerThan: cur) {
+                    let targetURL = dmgURL ?? pageURL
+                    self.state = .updateAvailable(version: tag, notes: notes, downloadURL: targetURL, pageURL: pageURL)
+                    let skipped = UserDefaults.standard.string(forKey: skippedVersionKey) ?? ""
+                    if !silent || skipped != tag {
+                        self.presentUpdateDialog(version: tag, notes: notes, downloadURL: targetURL, pageURL: pageURL)
+                    }
+                } else if !silent {
+                    self.state = .upToDate(cur)
+                }
+            } catch {
+                if !silent { self.state = .failed(error.localizedDescription) }
+            }
         }
     }
 
-    private func fetchLatestRelease() async throws -> (String, URL?, URL) {
+    private func fetchLatestRelease() async throws -> (String, String, URL?, URL) {
         var req = URLRequest(url: repoAPI); req.timeoutInterval = 12
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         req.setValue("AboutThisMac/\(currentVersion)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: req)
         if let http = response as? HTTPURLResponse {
-            if http.statusCode == 403 || http.statusCode == 404 { return await fetchLatestViaWebRedirect() }
+            if http.statusCode == 403 || http.statusCode == 404 {
+                return await fetchLatestViaWebRedirect()
+            }
             if !(200...299).contains(http.statusCode) { throw URLError(.badServerResponse) }
         }
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any], let tag = json["tag_name"] as? String else { throw URLError(.cannotParseResponse) }
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let tag = json["tag_name"] as? String else { throw URLError(.cannotParseResponse) }
+        let body = (json["body"] as? String) ?? ""
         let htmlURL = (json["html_url"] as? String).flatMap(URL.init(string:)) ?? releasesFallback
-        return (tag, Self.pickAsset(from: json["assets"] as? [[String: Any]] ?? []), htmlURL)
+        return (tag, body, Self.pickAsset(from: json["assets"] as? [[String: Any]] ?? []), htmlURL)
     }
 
-    private func fetchLatestViaWebRedirect() async -> (String, URL?, URL) {
+    private func fetchLatestViaWebRedirect() async -> (String, String, URL?, URL) {
         var req = URLRequest(url: releasesFallback.appendingPathComponent("latest")); req.timeoutInterval = 10
-        guard let (_, resp) = try? await URLSession.shared.data(for: req), let finalURL = resp.url else { return (currentVersion, nil, releasesFallback) }
-        let path = finalURL.path
-        if let r = path.range(of: "/releases/tag/") {
-            let tag = String(path[r.upperBound...]).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            if !tag.isEmpty { return (tag, nil, finalURL) }
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              let finalURL = resp.url else {
+            return (currentVersion, "", nil, releasesFallback)
         }
-        return (currentVersion, nil, releasesFallback)
+        let path = finalURL.path
+        guard let r = path.range(of: "/releases/tag/") else {
+            return (currentVersion, "", nil, releasesFallback)
+        }
+        let tag = String(path[r.upperBound...]).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard !tag.isEmpty else {
+            return (currentVersion, "", nil, releasesFallback)
+        }
+
+        let html = String(data: data, encoding: .utf8) ?? ""
+        let notes = Self.extractReleaseBodyFromHTML(html)
+        var dmgURL = Self.extractDmgURLFromHTML(html, tag: tag)
+
+        if dmgURL == nil {
+            let assetsURL = releasesFallback.appendingPathComponent("expanded_assets").appendingPathComponent(tag)
+            var aReq = URLRequest(url: assetsURL); aReq.timeoutInterval = 8
+            if let (aData, _) = try? await URLSession.shared.data(for: aReq),
+               let aHTML = String(data: aData, encoding: .utf8) {
+                dmgURL = Self.extractDmgURLFromHTML(aHTML, tag: tag)
+            }
+        }
+
+        return (tag, notes, dmgURL, finalURL)
+    }
+
+    nonisolated private static func extractReleaseBodyFromHTML(_ html: String) -> String {
+        guard let markerRange = html.range(of: #"class="markdown-body"#, options: .literal),
+              let openBracket = html[markerRange.upperBound...].firstIndex(of: ">") else {
+            return ""
+        }
+        let contentStart = html.index(after: openBracket)
+        let sub = html[contentStart...]
+        guard let endDiv = sub.range(of: "</div>") else { return "" }
+        var body = String(sub[..<endDiv.lowerBound])
+        body = body.replacingOccurrences(of: #"<br\s*/?>"#, with: "\n", options: .regularExpression)
+        body = body.replacingOccurrences(of: #"</p>|</li>|</h[1-6]>"#, with: "\n", options: .regularExpression)
+        body = body.replacingOccurrences(of: #"<li[^>]*>"#, with: "• ", options: .regularExpression)
+        body = body.replacingOccurrences(of: #"<[^>]+>"#, with: "", options: .regularExpression)
+        let entities = ["&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&#39;": "'", "&nbsp;": " "]
+        for (k, v) in entities { body = body.replacingOccurrences(of: k, with: v) }
+        return body.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    nonisolated private static func extractDmgURLFromHTML(_ html: String, tag: String) -> URL? {
+        #if arch(arm64)
+        let preferred = "arm64"
+        #else
+        let preferred = "x86_64"
+        #endif
+        let pattern = #"href="(/[^"]+/releases/download/[^"]+\.dmg)""#
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return nil }
+        let nsRange = NSRange(html.startIndex..<html.endIndex, in: html)
+        let matches = regex.matches(in: html, range: nsRange)
+
+        var archURL: URL?; var univURL: URL?; var anyDmg: URL?
+        for m in matches {
+            guard m.numberOfRanges > 1, let r = Range(m.range(at: 1), in: html) else { continue }
+            let relPath = String(html[r])
+            var c = URLComponents(); c.scheme = "https"; c.host = "github.com"; c.path = relPath
+            guard let u = c.url else { continue }
+            let low = relPath.lowercased()
+            if low.contains(preferred) { archURL = u }
+            else if low.contains("universal") { univURL = u }
+            else { anyDmg = u }
+        }
+        return archURL ?? univURL ?? anyDmg
+    }
+
+    private static func formatReleaseNotes(_ raw: String) -> String {
+        let lines = raw.components(separatedBy: .newlines)
+        var cleaned = [String]()
+        for line in lines {
+            var s = line.trimmingCharacters(in: .whitespaces)
+            if s == "---" || s == "***" || s.hasPrefix("```") { continue }
+            while s.hasPrefix("#") { s.removeFirst() }
+            s = s.trimmingCharacters(in: .whitespaces)
+            if s.hasPrefix("* ") || s.hasPrefix("- ") {
+                s = "• " + s.dropFirst(2)
+            }
+            s = s.replacingOccurrences(of: "**", with: "")
+            s = s.replacingOccurrences(of: "`", with: "")
+            cleaned.append(s)
+        }
+        return cleaned.joined(separator: "\n")
+            .replacingOccurrences(of: "\n\n\n", with: "\n\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func presentUpdateDialog(version: String, notes: String, downloadURL: URL, pageURL: URL) {
+        let alert = NSAlert()
+        alert.messageText = String(
+            format: NSLocalizedString("updater.available_title", value: "Доступна версия About This Mac %@", comment: ""),
+            version
+        )
+        alert.informativeText = String(
+            format: NSLocalizedString("updater.current_version", value: "Вы используете версию %@.", comment: ""),
+            currentVersion
+        )
+
+        if !notes.isEmpty {
+            let formatted = Self.formatReleaseNotes(notes)
+            let scrollView = NSScrollView(frame: NSRect(x: 0, y: 0, width: 420, height: 220))
+            scrollView.hasVerticalScroller = true
+            scrollView.borderType = .bezelBorder
+            scrollView.drawsBackground = true
+
+            let textView = NSTextView(frame: NSRect(x: 0, y: 0, width: 400, height: 220))
+            textView.isEditable = false
+            textView.isSelectable = true
+            textView.drawsBackground = false
+            textView.textContainerInset = NSSize(width: 8, height: 8)
+            textView.font = NSFont.systemFont(ofSize: 12.5)
+            textView.textColor = NSColor.labelColor
+            textView.string = formatted
+
+            scrollView.documentView = textView
+            alert.accessoryView = scrollView
+        }
+
+        let isDirectDmg = downloadURL.pathExtension.lowercased() == "dmg"
+        alert.addButton(withTitle: isDirectDmg
+            ? NSLocalizedString("updater.download_btn", value: "Загрузить обновление", comment: "")
+            : NSLocalizedString("updater.open_page_btn", value: "Открыть страницу релиза", comment: ""))
+        alert.addButton(withTitle: NSLocalizedString("updater.later_btn", value: "Позже", comment: ""))
+        alert.addButton(withTitle: NSLocalizedString("updater.skip_btn", value: "Пропустить эту версию", comment: ""))
+
+        NSApp.activate(ignoringOtherApps: true)
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            NSWorkspace.shared.open(downloadURL)
+        case .alertThirdButtonReturn:
+            UserDefaults.standard.set(version, forKey: skippedVersionKey)
+        default:
+            break
+        }
     }
 
     nonisolated private static func pickAsset(from assets: [[String: Any]]) -> URL? {
         #if arch(arm64)
-        let preferred = "-arm64.dmg"
+        let preferred = "arm64"
         #else
-        let preferred = "-x86_64.dmg"
+        let preferred = "x86_64"
         #endif
         var archURL: URL?; var univURL: URL?; var anyDmg: URL?
         for a in assets {
             guard let name = a["name"] as? String, let s = a["browser_download_url"] as? String, let u = URL(string: s) else { continue }
             let low = name.lowercased()
-            if low.hasSuffix(preferred) { archURL = u } else if low.hasSuffix("-universal.dmg") { univURL = u } else if low.hasSuffix(".dmg") { anyDmg = u }
+            guard low.hasSuffix(".dmg") else { continue }
+            if low.contains(preferred) { archURL = u }
+            else if low.contains("universal") { univURL = u }
+            else { anyDmg = u }
         }
         return archURL ?? univURL ?? anyDmg
     }

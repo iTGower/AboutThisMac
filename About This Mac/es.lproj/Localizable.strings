@@ -459,3 +459,11 @@ Anchor Apple & Opus";
 "bluetooth.tip.pbap" = "PBAP (Phone Book Access Profile) — acceso a contactos e historial de llamadas";
 "bluetooth.tip.opp" = "OPP (Object Push Profile) — transferencia rápida de archivos y tarjetas de contacto";
 "bluetooth.tip.default" = "Perfil Bluetooth: %@";
+
+// Updater dialog
+"updater.available_title" = "About This Mac %@ está disponible";
+"updater.current_version" = "Está utilizando la versión %@.";
+"updater.download_btn" = "Descargar actualización";
+"updater.open_page_btn" = "Abrir página de versión";
+"updater.later_btn" = "Más tarde";
+"updater.skip_btn" = "Omitir esta versión";
